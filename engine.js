@@ -29,17 +29,17 @@
       ['Kaleciye geri pas', 'K3', 'KAL', 'L3'], ['Kaleci oyunu kurdu', 'K3', 'A2', 'KAL'], ['Kaleci uzun vurdu', 'K4', 'A3', 'L2'],
       ['Kaleciye geri pas, forvet üstüne geldi', -1, 'KAL', 'L3'], ['Kaleci elle oyuna soktu', '', 'A2'], ['Kaleci hızlı oyun başlattı', 'K4', 'A2+1', 'A2'],
       ['Rakip forvetle kafa topu', 1, 'KAL', 'L2'], ['Rakip forvet faul yaptı', '', 'A2|SARI'], ['Orta sahaya havadan top', -3, 'A2', 'L2'],
-      ['Forvete sert müdahale', '', 'KAL'], ['İkili mücadeleden çıktı', 0, 'A2+1', 'L2'], ['Kusursuz kontra', '', 'A3+1'],
+      ['Forvetten topu temiz aldı', '', 'KAL'], ['İkili mücadeleden çıktı', 0, 'A2+1', 'L2'], ['Kusursuz kontra', '', 'A3+1'],
       ['Yana pas', '', 'KAL'], ['Stoper ile stoper paslaştı', '', 'KAL'], ['Orta sahaya kısa pas', -2, 'A2', 'L3'],
       ['Orta sahaya pas', 0, 'A2', 'KAL'], ['Bek bindirdi', 1, 'A2', 'KAL'], ['Çapraz pas', 2, 'A2+1', 'L3'],
     ] },
-    2: { name: 'Orta saha', cats: ['Kısa pas', 'Çalım', 'Faul', 'Ara pası', 'Kanat', 'İkili mücadele'], t: [
+    2: { name: 'Orta saha', cats: ['Kısa pas', 'Çalım', 'Sert mücadele', 'Ara pası', 'Kanat', 'İkili mücadele'], t: [
       ['Pas hatası, kontra yedi', '', 'L2+1'], ['Kısa pas, rakip araya girdi', 0, 'KAL', 'L2'], ['Paslaşarak ilerledi', -1, 'A3', 'KAL'],
       ['Duvar pası', 'E3', 'A3+1', 'KAL'], ['Geri pas, oyunu yeniden kurdu', '', 'KAL'], ['Tek dokunuşla hücuma', 2, 'A3', 'L2'],
       ['Çalım denemesi', 3, 'A3', 'L2+1'], ['Rakibi ters ayağa yatırdı', 0, 'A3+1', 'L2'], ['Çalımladı, rakip faulle durdurdu', '', 'A3'],
       ['Topu saklayarak döndü', -2, 'KAL', 'L2'], ['Çalım attı', 1, 'A3', 'L2'], ['İki kişiyi geçti', 2, 'SHOT', 'L2'],
-      ['Sert faul yedi', '', 'KAL'], ['Rakibe faul yaptı', '', 'L2'], ['Uzak mesafeden frikik kazandı', '', 'FK'],
-      ['Hakem avantaj verdi', '', 'A3'], ['Top taça çıktı', -1, 'KAL', 'L2'], ['Taktik faul yedi', '', 'A3|SARI'],
+      ['Omuz omuza, top onda kaldı', '', 'KAL'], ['Sert girdi, topu kaptırdı', '', 'L2'], ['Uzak mesafeden frikik kazandı', '', 'FK'],
+      ['Mücadeleden sıyrılıp ilerledi', '', 'A3'], ['Top taça çıktı', -1, 'KAL', 'L2'], ['Taktik faul yedi', '', 'A3|SARI'],
       ['Ara pası ofsayta takıldı', '', 'L1'], ['Ara pası, defans kesti', 1, 'SHOT', 'L1'], ['Ara pası forvete', 'F0', 'SHOT', 'L1'],
       ['Mükemmel ara pası', '', 'SHOT+1'], ['Ara pası çok uzun kaldı', '', 'L1'], ['Ara pası, forvet yetişti', 1, 'SHOT', 'KAL'],
       ['Kanattan orta', 1, 'SHOT', 'L1'], ['Kanada açtı', -2, 'A3', 'KAL'], ['Ceza sahası dışında boş kaldı', '', 'USHOT-2'],
@@ -55,7 +55,7 @@
       ['Orta, defans kafayla uzaklaştırdı', 1, 'SHOT', 'L2'], ['Orta, kaleci yakaladı', '', 'L1'], ['Arka direğe orta', '', 'SHOT+1'],
       ['Kanattan içeri kat etti', -1, 'SHOT', 'KAL'], ['Orta kafaya', 1, 'SHOT+1', 'KOR'], ['Çizgiden geri pas', -1, 'SHOT', 'L1'],
       ['Ofsayt', '', 'L1'], ['Tehlikeli bölgede faul', '', 'FK|SARI'], ['Defans hatası', '', 'SHOT+2'],
-      ['Ofsayt değil, devam!', '', 'SHOT+1'], ['Forvete faul', '', 'KAL'], ['Defansın pas hatası', -3, 'SHOT', 'L1'],
+      ['Ofsayt değil, devam!', '', 'SHOT+1'], ['Forvet sıkıştı, top ayağında', '', 'KAL'], ['Defansın pas hatası', -3, 'SHOT', 'L1'],
       ['Topu orta sahaya geri verdi', '', 'A2'], ['Diğer forvete pas', 'E3', 'SHOT', 'KAL'], ['Pas arası', 0, 'KAL', 'L1'],
       ['Topuk pası', 3, 'SHOT+1', 'L1'], ['Tiki-taka, net pozisyon', '', 'SHOT+1'], ['Duvar pası', 'E3', 'SHOT+1', 'L1'],
       ['Uzaktan şut', '', 'SHOT-2'], ['Uzaktan şut, defans bloke etti', '', 'KOR'], ['Sıkıştı, uzaktan denedi', 1, 'SHOT-1', 'L1'],
@@ -468,7 +468,7 @@
       return yd <= REF.var ? { d: yd, call: 'var_iptal', out: 'L1', why } : { d: yd, call: 'var_gol', why };
     }
     if (z === 4 || m.corner || o.card || ['FK', 'PEN', 'GOL'].includes(o.k)) return null;
-    if (/faul|ofsayt|avantaj|frikik|penaltı|kart|müdahale/i.test(r.title)) return null; // senaryoda hakem kararı zaten var
+    if (/faul|ofsayt|avantaj|frikik|penaltı|kart|müdahale|temiz/i.test(r.title)) return null; // senaryoda hakem kararı zaten var
     const fwdPass = PASS_CATS.has(r.cat) && ((o.k === 'A' && o.n === 3 && z < 3) || (o.k === 'SHOT' && z >= 2));
     if (fwdPass) {
       if (yd === undefined) return { need: 'yd', kind: 'ofsayt' };

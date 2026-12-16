@@ -76,11 +76,11 @@ summary{cursor:pointer;color:var(--ink);min-height:36px;font-size:19px}
 .chart .rl{color:var(--pencil);padding-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:7.5em}
 .chart .rl.on{color:var(--red)}
 .chart .ch{height:22px;border-radius:4px;border:1.5px solid transparent;display:grid;place-items:center;font:13px "Permanent Marker",cursive;color:#fff}
-.chart .ch.g{background:#2f9a55}.chart .ch.n{background:#d9b23a}.chart .ch.b{background:#d8463e}
+.chart .ch.g{background:#2f9a55}.chart .ch.n{background:#8f9fb3}.chart .ch.b{background:#d8463e}
 .chart .ch.dim{opacity:.35}.chart .ch.cur{outline:3px solid var(--pen);outline-offset:1px;opacity:1;transform:scale(1.12)}
 .chart .hd{text-align:center;color:var(--pencil)}
 .sum{font-size:16px;color:var(--pencil);margin:2px 0 0}
-.sum b{font-weight:400}.sum .g{color:#2f9a55}.sum .b{color:#d8463e}.sum .n{color:#b08a12}
+.sum b{font-weight:400}.sum .g{color:#2f9a55}.sum .b{color:#d8463e}.sum .n{color:#5f7189}
 .ren{color:inherit;min-height:28px;text-decoration:underline dotted;text-align:left}
 .reni{font:inherit;width:100%;border:1.5px solid var(--ink);border-radius:6px;padding:2px 6px;background:var(--paper);color:var(--pen);font-size:16px}
 .table{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;margin:10px 0 4px}
@@ -277,7 +277,7 @@ const one = (a) => a[Math.floor(Math.random() * a.length)];
 const nm = (p) => p.name.split(' ')[0];
 // Olay anahtarları
 const CAT_KEY = { 'Uzun top': 'uzun_top', 'Baskı altında': 'baski', 'Top sürme': 'top_surme', 'Kaleci oyunu': 'kaleci_oyunu', 'Faul ve ikili mücadele': 'faul_ikili', 'Kısa pas': 'kisa_pas',
-  'Çalım': 'calim', 'Faul': 'faul', 'Ara pası': 'ara_pasi', 'Kanat': 'kanat', 'İkili mücadele': 'ikili', 'Ceza sahası': 'ceza_sahasi', 'Orta': 'orta', 'Olay': 'olay', 'Pas oyunu': 'pas_oyunu',
+  'Çalım': 'calim', 'Faul': 'faul', 'Sert mücadele': 'ikili', 'Ara pası': 'ara_pasi', 'Kanat': 'kanat', 'İkili mücadele': 'ikili', 'Ceza sahası': 'ceza_sahasi', 'Orta': 'orta', 'Olay': 'olay', 'Pas oyunu': 'pas_oyunu',
   'Uzaktan': 'uzaktan', 'Plase': 'plase', 'Sert vuruş': 'sert_vurus', 'Kafa': 'kafa', 'Karşı karşıya': 'karsi_karsiya', 'Seken top': 'seken_top', 'Kaleci': 'kaleci' };
 // Yetenek anları için spiker: kayıtlı eski cümlelerden yeni yeteneğe uyanlar (ses dosyaları aynı kalır)
 (() => { const L = SP.lines, pick = (k, ...i) => (L[k] ? i.map((n) => L[k][n]).filter(Boolean) : []);
@@ -503,7 +503,7 @@ async function flash(text, kind, ms) {
   el.textContent = text; el.setAttribute('class', 'flash on ' + (kind || '')); await wait(calm ? 300 : ms || 700);
   const e2 = document.getElementById('flash'); if (e2) e2.setAttribute('class', 'flash');
 }
-const KIND = { 'Ön direk': 'header', 'Arka direk': 'header', 'Penaltı noktası': 'header', 'Kısa korner': 'pass', 'Kaleci': 'header', 'Kargaşa': 'duel', 'Uzun top': 'long', 'Baskı altında': 'press', 'Top sürme': 'dribble', 'Kaleci oyunu': 'gk', 'Faul ve ikili mücadele': 'duel', 'Kısa pas': 'pass', 'Çalım': 'dribble', 'Faul': 'duel', 'Ara pası': 'through', 'Kanat': 'wing', 'İkili mücadele': 'duel', 'Ceza sahası': 'box', 'Orta': 'wing', 'Olay': 'duel', 'Pas oyunu': 'pass', 'Uzaktan': 'longshot', 'Kafa': 'header', 'Karşı karşıya': 'oneone' };
+const KIND = { 'Ön direk': 'header', 'Arka direk': 'header', 'Penaltı noktası': 'header', 'Kısa korner': 'pass', 'Kaleci': 'header', 'Kargaşa': 'duel', 'Uzun top': 'long', 'Baskı altında': 'press', 'Top sürme': 'dribble', 'Kaleci oyunu': 'gk', 'Faul ve ikili mücadele': 'duel', 'Kısa pas': 'pass', 'Çalım': 'dribble', 'Faul': 'duel', 'Sert mücadele': 'duel', 'Ara pası': 'through', 'Kanat': 'wing', 'İkili mücadele': 'duel', 'Ceza sahası': 'box', 'Orta': 'wing', 'Olay': 'duel', 'Pas oyunu': 'pass', 'Uzaktan': 'longshot', 'Kafa': 'header', 'Karşı karşıya': 'oneone' };
 // Senaryoyu sahada oynatır (sonuç uygulanmadan önce)
 // Korner: oyuncular senaryonun yerine yığılır (ön direk, arka direk, penaltı noktası…), topu karşılayan oyuncu en öne geçer
 async function cornerCrowd(m, r, c, mk, P) {
@@ -596,7 +596,7 @@ async function playScene(m, r, c, mk, z, after) {
 }
 const fromXa = (a, X) => (a === 0 ? X : 100 - X);
 
-// Şans çizelgesi: 36 kutu, senin açından yeşil (iyi), sarı (nötr), kırmızı (kötü)
+// Şans çizelgesi: 36 kutu, senin açından yeşil (iyi), gri (nötr; sarı yalnızca hakem zarı), kırmızı (kötü)
 function cls36(r, z, mineAtt) {
   const v = Z.value(r.out, z), good = r.out.k === 'GOL' || v > z || ['SHOT', 'USHOT', 'FK', 'PEN', 'KOR'].includes(r.out.k) && z < 4, bad = v < 0;
   const c = good ? 'g' : bad ? 'b' : 'n';
