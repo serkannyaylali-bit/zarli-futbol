@@ -99,13 +99,23 @@
   };
 
   // ---- Yetenekler
+  // Her yetenek maçta 2 kez kullanılır (Uçan kaleci 1 kez). Zarlar görüldükten sonra, sonucu değiştirecekse sahibine sorulur.
   const SKILLS = {
-    GK: { Refleks: 'Şutta çift zar gelirse gol yerine kurtarır', Kedi: 'Gol olan şutu yeniden attırır (1 kez)', Libero: 'Tuttuğu toplarda orta sahadan +1 ile başlatır', Lider: 'Defans/orta sahada kontrolü tutmayan atışa +1 (3 kez)' },
-    DEF: { 'Soğukkanlı': 'Savunmada +1\'li top kayıpları yerine topu tutar', Kayarak: 'Markaj ettiği forvetin şut pozisyonunu yeniden attırır (2 kez)', Stoper: 'Savunmada çift zar: kontra, hücuma +1', Kesici: 'Markaj ettiği forvetin uzaktan şutu top kaybı olur' },
-    MID: { Maestro: 'Zarlardan birini 1 artırır ya da azaltır (2 kez)', Dinamo: '"Top bölgede kaldı" yerine hücuma çıkar (3 kez)', Pres: 'Markaj ettiği orta sahanın "bölgede kaldı"sı kayıp olur (2 kez)', 'Frikikçi': 'Frikikleri kendisi cezasız çeker; çift zarda frikik kazanır', Uzaktan: 'Uzaktan şutlarında ceza yok' },
-    FWD: { 'Fırsatçı': 'Hücumda çift zar: her zaman şut (+1)', 'Hızlı': 'Hücumda top kaybı gelince yeniden atar (2 kez)', 'Kafacı': 'Kornerde topu o karşılar, korner kontrollerine +1', Bitirici: 'Şut kontrollerine +1' },
+    GK: { 'Uçan kaleci': 'Gol olacak şutta kurtarışa +1', 'Hızlı çıkış': 'Tuttuğu topla oyunu orta sahadan +1 ile başlatır', 'Penaltı avcısı': 'Penaltıda doğru köşedeyse kurtarışa +2' },
+    DEF: { 'Kayarak müdahale': 'Rakibin şut pozisyonunu yeniden attırır', 'Temiz top': 'Savunmadaki top kaybını "top bende kaldı"ya çevirir', 'Hava hakimi': 'Rakibin korner zarını yeniden attırır' },
+    MID: { Maestro: 'Zarlardan birini 1 artırır ya da azaltır', Motor: '"Top bölgede kaldı"yı hücuma çıkışa çevirir', Pres: 'Rakibin "bölgede kaldı"sını top kaybına çevirir' },
+    FWD: { Bitirici: 'Şut kontrolüne +1 (penaltıda da)', 'Hızlı': 'Hücumdaki top kaybını yeniden attırır', 'Kafacı': 'Kornerde topu o karşılar, kontrolüne +2' },
   };
-  const LIMIT = { Kedi: 1, Lider: 3, Kayarak: 2, Maestro: 2, Dinamo: 3, Pres: 2, 'Hızlı': 2 };
+  const LIMIT = {}; Object.values(SKILLS).forEach((g) => Object.keys(g).forEach((k) => (LIMIT[k] = 2)));
+  LIMIT['Uçan kaleci'] = 1; // kaleci her şutta oyunda: 2 hakla tek başına bir yıldızdan fazla değer katıyordu (sim)
+  // Eski kayıtlardaki (sezon, online) yetenek adlarını yenilere çevirir
+  const OLD_SKILL = { Refleks: 'Penaltı avcısı', Kedi: 'Uçan kaleci', Libero: 'Hızlı çıkış', Lider: 'Uçan kaleci', 'Soğukkanlı': 'Temiz top', Kayarak: 'Kayarak müdahale',
+    Stoper: 'Hava hakimi', Kesici: 'Kayarak müdahale', Dinamo: 'Motor', 'Frikikçi': 'Maestro', Uzaktan: 'Motor', 'Fırsatçı': 'Bitirici' };
+  function fixSkills(ps) {
+    (ps || []).forEach((p) => { if (!p || !Array.isArray(p.skills) || !SKILLS[p.pos]) return;
+      const out = []; p.skills.forEach((k) => { const n = SKILLS[p.pos][k] ? k : OLD_SKILL[k]; if (n && SKILLS[p.pos][n] && !out.includes(n)) out.push(n); }); p.skills = out; });
+    return ps;
+  }
   const POS = ['GK', 'DEF', 'MID', 'FWD'];
   const POS_TR = { GK: 'Kaleci', DEF: 'Defans', MID: 'Orta saha', FWD: 'Forvet' };
   const NEED = { GK: 1, DEF: 2, MID: 2, FWD: 2 };
@@ -145,7 +155,7 @@
   let uid = 0;
   function makePlayer(pos, star, skills, used) {
     const n = star <= 2 ? 0 : star <= 4 ? 1 : 2;
-    const pool = Object.keys(SKILLS[pos]).filter((k) => k !== 'Bitirici' || star === 5);
+    const pool = Object.keys(SKILLS[pos]);
     const sk = skills ? skills.slice() : [];
     while (!skills && sk.length < n && pool.length) sk.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     return { id: 'p' + (++uid).toString(36) + Math.random().toString(36).slice(2, 7), pos, star, skills: sk, price: PRICE[pos][star], name: realName(pos, star, used || taken) };
@@ -201,7 +211,7 @@
   function makeList() { // her çağrıda aynı kartlar: yıldız ve özellik isme bağlı, hiç değişmez
     const out = [];
     POS.forEach((pos) => TR_LIST[pos].forEach(([name, g], i) => {
-      const r = seeded(name), n = g <= 4 ? 0 : g <= 8 ? 1 : 2, opts = Object.keys(SKILLS[pos]).filter((k) => k !== 'Bitirici' || g >= 9), sk = [];
+      const r = seeded(name), n = g <= 4 ? 0 : g <= 8 ? 1 : 2, opts = Object.keys(SKILLS[pos]), sk = [];
       while (sk.length < n && opts.length) sk.push(opts.splice(Math.floor(r() * opts.length), 1)[0]);
       out.push({ id: 'c' + pos + i, pos, r: g, star: g / 2, skills: sk, price: price10(pos, g), name });
     }));
@@ -242,7 +252,12 @@
     const ok = ps.filter((p) => p.id !== m.last[m.pos]);
     return ok.length ? ok : ps;
   }
-  const markers = (m) => (m.z === 4 ? [gk(m, 1 - m.pos)] : line(m, 1 - m.pos, MARK[m.z]));
+  function markers(m) {
+    if (m.z === 4) return [gk(m, 1 - m.pos)];
+    const ps = line(m, 1 - m.pos, MARK[m.z]);
+    if (m.z === 3 && m.corner) { const hv = ps.find((p) => has(p, 'Hava hakimi')); if (hv) return [hv]; } // kornerde hava topunu o karşılar
+    return ps;
+  }
 
   // ---- Bir senaryoyu çözer (aktif yetenekler hariç)
   function parse(code) {
@@ -255,7 +270,7 @@
     const [title, chk, okc, failc] = sc;
     const cap = z === 4 ? SHOT_CAP : STAR_CAP, starG = Math.max(-cap, Math.min(cap, (R(c) - R(mk)) / 2));
     const man = z === 4 ? 0 : Math.max(-2, Math.min(2, onPitch(m, me).length - onPitch(m, op).length)); // kırmızı kart: eksik oyuncu başına ±1
-    const g = starG + m.bonus + adj + man + (z === 4 && has(c, 'Bitirici') ? 1 : 0) + (kor && has(c, 'Kafacı') ? 1 : 0);
+    const g = starG + m.bonus + adj + man;
     let pass = null, chkTxt = '';
     if (chk === '') pass = true;
     else if (typeof chk === 'number') {
@@ -265,25 +280,12 @@
       if (m.bonus) parts.push(`bonus ${sg(m.bonus)}`);
       if (man) parts.push(`${man > 0 ? 'sayı üstünlüğü' : 'eksik oyuncu'} ${sg(man)}`);
       if (adj) parts.push(`yetenek ${sg(adj)}`);
-      if (z === 4 && has(c, 'Bitirici')) parts.push('Bitirici +1');
-      if (kor && has(c, 'Kafacı')) parts.push('Kafacı +1');
       chkTxt = `fark ${sg(g)} [${parts.join(', ')}], gereken ${sg(chk)}${half ? ` · yarım eksik: beyaz zar ${white % 2 === 0 ? 'çift, geçti' : 'tek, olmadı'}` : ''}`;
     }
     else if (chk === 'E3') { const o = line(m, me, c.pos).find((p) => p !== c); pass = !!o && R(o) >= 6; chkTxt = `takım arkadaşı ${o ? R(o) + '★' : 'yok'}, gereken 6★`; }
     else if (chk[0] === 'K') { const k = gk(m, me), n = +chk[1]; pass = R(k) >= 2 * n; chkTxt = `kalecin ${R(k)}★, gereken ${2 * n}★`; }
     else if (chk === 'F0') { const f = best(line(m, me, 'FWD')), d = best(line(m, op, 'DEF')); pass = R(f) >= R(d); chkTxt = `forvetin ${R(f)}★, rakip defans ${R(d)}★`; }
-    let out = parse(pass ? okc : failc), note = '';
-    const dbl = red === white;
-    const set = (code, n) => { out = parse(code); note = n; };
-    if (dbl && z === 1 && has(c, 'Stoper')) set('A3+1', 'Oyun kurucu stoper: kontra');
-    if (dbl && z === 3 && has(c, 'Fırsatçı')) set('SHOT+1', 'Fırsatçı');
-    if (dbl && z === 2 && has(c, 'Frikikçi') && !['SHOT', 'USHOT', 'FK'].includes(out.k)) set('FK', 'Frikikçi frikik kazandı');
-    if (z === 4 && dbl && out.k === 'GOL' && has(mk, 'Refleks')) set('TUT', 'Refleks kurtarışı');
-    if (z === 1 && out.k === 'L' && out.b > 0 && has(c, 'Soğukkanlı')) set('KAL', 'Soğukkanlı: hata yok');
-    const uses = [];
-    if (z === 2 && out.k === 'KAL' && can(m, c, 'Dinamo')) { set('A3', 'Dinamo'); uses.push([c, 'Dinamo']); }
-    if (z === 2 && out.k === 'KAL' && can(m, mk, 'Pres')) { set('L2', 'Pres makinesi topu kaptı'); uses.push([mk, 'Pres']); }
-    if (z === 3 && out.k === 'SHOT' && out.b < 0 && has(mk, 'Kesici')) set('L1', 'Kesici uzaktan şutu kesti');
+    const out = parse(pass ? okc : failc), note = '', uses = [];
     return { dice: [red, white], title, cat: TB.cats[red - 1], chk, pass, chkTxt, out, note, uses, adj, g, corner: kor };
   }
 
@@ -297,22 +299,23 @@
     m.last_roll = { c, mk, r, z: m.z, pen: m.pen };
     return m.pending;
   }
-  function rerollBoth(m) { const P = m.pending; P.r = P.dirs ? penEval(m, P.c, P.mk, d6(), d6(), P.dirs) : evaluate(m, P.c, P.mk, d6(), d6(), P.r.adj); }
+  function rerollBoth(m) { const P = m.pending; P.r = P.dirs ? penEval(m, P.c, P.mk, d6(), d6(), P.dirs, P.r.adj) : evaluate(m, P.c, P.mk, d6(), d6(), P.r.adj); }
 
   // ---- Penaltı: atan ve kaleci, birbirinin seçimini görmeden aynı anda köşe seçer (sol, orta, sağ). Sonra iki zar atılır.
   //  Farklı yer: kaleci ters köşede kaldı. Kırmızı zar 1 gelirse top auta gider, yoksa gol.
   //  Aynı yer: kaleci doğru tahmin etti. Kırmızı zar + fark 4 ya da üstüyse yine gol, değilse kurtarış
   //    (beyaz zar çiftse kaleci tutar, tekse çeler ve rakip hızlı çıkar). Yarım eksikte beyaz zar çiftse geçer.
-  //  Fark = güç farkı (en fazla ±1) + Bitirici +1, kaleci Refleks ise −1.
+  //  Fark = güç farkı (en fazla ±1). Bitirici kullanılırsa +1, Penaltı avcısı kullanılırsa −2.
   //  İki taraf da rastgele seçerse gol oranı yaklaşık %72 (eşit güçte).
   const PEN_DIRS = ['sol', 'orta', 'sag'];
   const PEN_CATS = ['Kötü vuruş', 'Zayıf vuruş', 'Ortalama vuruş', 'İyi vuruş', 'Sert vuruş', 'Köşeye füze'];
   const SHOT_TO = { sol: 'sola', orta: 'ortaya', sag: 'sağa' }, DIVE_TO = { sol: 'sola atladı', orta: 'ortada bekledi', sag: 'sağa atladı' };
   const aiPenDir = () => PEN_DIRS[Math.floor(Math.random() * 3)]; // en iyi strateji: tahmin edilemez olmak
   const penText = (d) => `${SHOT_TO[d.a] || '?'} vurdu, kaleci ${DIVE_TO[d.k] || '?'}`;
-  function penEval(m, c, mk, red, white, dirs) {
+  function penEval(m, c, mk, red, white, dirs, adj) {
+    adj = adj || 0;
     const same = dirs.a === dirs.k, starG = Math.max(-SHOT_CAP, Math.min(SHOT_CAP, (R(c) - R(mk)) / 2));
-    const g = starG + (has(c, 'Bitirici') ? 1 : 0) - (has(mk, 'Refleks') ? 1 : 0), need = 4 - g;
+    const g = starG + adj, need = 4 - g;
     const sg = (v) => (v >= 0 ? '+' : '−') + (Math.floor(Math.abs(v)) || (Math.abs(v) % 1 ? '' : '0')) + (Math.abs(v) % 1 ? '½' : '');
     let title, code, pass, chkTxt;
     if (!same) {
@@ -327,11 +330,10 @@
         : dirs.a === 'orta' ? 'Ortaya vurdu, kaleci yerinde bekliyordu' : white % 2 === 0 ? 'Kaleci köşeyi bildi, topu kucakladı' : 'Kaleci köşeyi bildi, müthiş kurtarış';
       code = pass ? 'GOL' : white % 2 === 0 || dirs.a === 'orta' ? 'TUT' : 'TUTH';
       const parts = [`güç ${R(c)}−${R(mk)} = ${sg(starG)}`];
-      if (has(c, 'Bitirici')) parts.push('Bitirici +1');
-      if (has(mk, 'Refleks')) parts.push('Refleks −1');
+      if (adj) parts.push(`yetenek ${sg(adj)}`);
       chkTxt = `${penText(dirs)} · aynı yer: kırmızı zar ${red} + fark ${sg(g)} [${parts.join(', ')}], gol için 4 gerekir${half ? ` · yarım eksik: beyaz zar ${white % 2 === 0 ? 'çift, geçti' : 'tek, olmadı'}` : ''}`;
     }
-    return { dice: [red, white], title, cat: PEN_CATS[red - 1], chk: 'PEN', pass, chkTxt, out: parse(code), note: '', uses: [], adj: 0, g, dirs, pen: true };
+    return { dice: [red, white], title, cat: PEN_CATS[red - 1], chk: 'PEN', pass, chkTxt, out: parse(code), note: '', uses: [], adj, g, dirs, pen: true };
   }
   // Penaltıda gol olasılığı: köşeler belliyse kesin hesap, değilse kalecinin rastgele seçtiği varsayılır
   function penGoal(m, c, mk, dirs) {
@@ -341,38 +343,65 @@
     return s / n;
   }
 
-  // Saldıranın aktif seçenekleri
+  // ---- Yetenek kartları: zarlar görüldükten sonra, sonucu değiştirecekse sorulur. Önce saldıran, sonra savunan karar verir.
+  const hak = (m, p, k) => `${left(m, p, k)} hak`;
+  const reEval = (m, P, dice, adj) => (P.dirs ? penEval(m, P.c, P.mk, dice[0], dice[1], P.dirs, adj) : evaluate(m, P.c, P.mk, dice[0], dice[1], adj));
+  const GOODK = ['GOL', 'SHOT', 'USHOT', 'FK', 'PEN', 'KOR', 'DIREK'];
   function attOptions(m) {
-    const { c, mk, r } = m.pending, z = m.z, opts = [];
-    if (z === 3 && r.out.k === 'L' && can(m, c, 'Hızlı')) opts.push({ id: 'hizli', label: `Hızlı: yeniden at (${left(m, c, 'Hızlı')} hak)` });
-    const k = gk(m, m.pos);
-    if (z < 3 && r.out.k === 'L' && r.pass === false && typeof r.chk === 'number' && can(m, k, 'Lider')) {
-      const r2 = evaluate(m, c, mk, r.dice[0], r.dice[1], r.adj + 1);
-      if (r2.out.k !== 'L') opts.push({ id: 'lider', label: `Lider kaleci +1 → ${outText(r2.out)} (${left(m, k, 'Lider')} hak)` });
-    }
+    const P = m.pending, { c, r } = P, z = m.z, o = r.out, opts = [], v0 = value(o, z);
+    const plus = (k, id, n, txt) => { // kontrole +n: yalnızca sonucu iyileştiriyorsa
+      if (!can(m, c, k) || r.chk === '' || (typeof r.chk !== 'number' && r.chk !== 'PEN')) return;
+      const r2 = reEval(m, P, r.dice, r.adj + n);
+      if (r2.out.code !== o.code && value(r2.out, z) > v0) opts.push({ id, label: `${txt} → ${r2.title} (${outText(r2.out)}) · ${hak(m, c, k)}`, always: true });
+    };
+    if (z === 1 && o.k === 'L' && can(m, c, 'Temiz top')) opts.push({ id: 'temiz', label: `Temiz top: topu kaptırma, sende kalsın · ${hak(m, c, 'Temiz top')}`, always: true });
+    if (z === 2 && o.k === 'KAL' && can(m, c, 'Motor')) opts.push({ id: 'motor', label: `Motor: bölgede kalma, hücuma çık · ${hak(m, c, 'Motor')}`, always: true });
+    if (z === 3 && o.k === 'L' && can(m, c, 'Hızlı')) opts.push({ id: 'hizli', label: `Hızlı: top kaybını yeniden at · ${hak(m, c, 'Hızlı')}`, always: true });
+    if (z === 3 && m.corner) plus('Kafacı', 'kafaci', 2, 'Kafacı +2');
+    if (z === 4) plus('Bitirici', 'bitirici', 1, 'Bitirici +1');
     if (z < 4 && can(m, c, 'Maestro')) {
       [[0, 1], [0, -1], [1, 1], [1, -1]].forEach(([i, d]) => {
         const dc = r.dice.slice(); dc[i] += d; if (dc[i] < 1 || dc[i] > 6) return;
-        const r2 = evaluate(m, c, mk, dc[0], dc[1], r.adj);
-        if (r2.out.code !== r.out.code) opts.push({ id: `maestro${i}${d > 0 ? '+' : '-'}`, label: `Maestro: ${i ? 'beyaz' : 'kırmızı'} zar ${dc[i]} → ${r2.title} (${outText(r2.out)})`, val: value(r2.out, z) });
+        const r2 = evaluate(m, c, P.mk, dc[0], dc[1], r.adj);
+        if (r2.out.code !== o.code) opts.push({ id: `maestro${i}${d > 0 ? '+' : '-'}`, label: `Maestro: ${i ? 'beyaz' : 'kırmızı'} zar ${dc[i]} → ${r2.title} (${outText(r2.out)}) · ${hak(m, c, 'Maestro')}`, val: value(r2.out, z) });
       });
     }
     return opts;
   }
   function defOptions(m) {
-    const { mk, r } = m.pending, opts = [];
-    if (m.z === 3 && ['SHOT', 'USHOT', 'FK', 'PEN'].includes(r.out.k) && can(m, mk, 'Kayarak')) opts.push({ id: 'kayarak', label: `Kayarak müdahale: yeniden attır (${left(m, mk, 'Kayarak')} hak)` });
+    const P = m.pending, { mk, r } = P, z = m.z, o = r.out, opts = [];
+    if (z === 2 && o.k === 'KAL' && can(m, mk, 'Pres')) opts.push({ id: 'pres', label: `Pres: topu kap · ${hak(m, mk, 'Pres')}`, always: true });
+    if (z === 3 && ['SHOT', 'USHOT', 'FK', 'PEN'].includes(o.k) && can(m, mk, 'Kayarak müdahale')) opts.push({ id: 'kayarak', label: `Kayarak müdahale: şut pozisyonunu yeniden attır · ${hak(m, mk, 'Kayarak müdahale')}`, always: true });
+    if (z === 3 && m.corner && GOODK.includes(o.k) && can(m, mk, 'Hava hakimi')) opts.push({ id: 'hava', label: `Hava hakimi: korner zarını yeniden attır · ${hak(m, mk, 'Hava hakimi')}`, always: true });
+    if (z === 4 && o.k === 'GOL' && can(m, mk, 'Uçan kaleci') && (typeof r.chk === 'number' || r.chk === 'PEN')) {
+      const r2 = reEval(m, P, r.dice, r.adj - 1);
+      if (r2.out.k !== 'GOL') opts.push({ id: 'ucan', label: `Uçan kaleci −1 → ${r2.title} (${outText(r2.out)}) · ${hak(m, mk, 'Uçan kaleci')}`, always: true });
+    }
+    if (z === 4 && P.dirs && o.k === 'GOL' && can(m, mk, 'Penaltı avcısı')) {
+      const r2 = reEval(m, P, r.dice, r.adj - 2);
+      if (r2.out.k !== 'GOL') opts.push({ id: 'avci', label: `Penaltı avcısı −2 → ${r2.title} · ${hak(m, mk, 'Penaltı avcısı')}`, always: true });
+    }
+    if (z === 4 && ['TUT', 'TUTH'].includes(o.k) && !P.fast && can(m, mk, 'Hızlı çıkış')) opts.push({ id: 'cikis', label: `Hızlı çıkış: oyunu orta sahadan +1 ile başlat · ${hak(m, mk, 'Hızlı çıkış')}`, always: true });
     return opts;
   }
   function applyOption(m, id) {
     const P = m.pending, { c, mk } = P, r = P.r;
+    const swap = (code, note) => { P.r = Object.assign({}, r, { out: parse(code), note }); };
+    if (id === 'temiz') { use(m, c, 'Temiz top'); swap('KAL', 'Temiz top: hata yok, top bizde kaldı'); }
+    if (id === 'motor') { use(m, c, 'Motor'); swap('A3', 'Motor: durmadı, hücuma çıktı'); }
     if (id === 'hizli') { use(m, c, 'Hızlı'); rerollBoth(m); P.r.note = 'Hızlı: yeniden atıldı'; }
-    if (id === 'lider') { use(m, gk(m, m.pos), 'Lider'); P.r = evaluate(m, c, mk, r.dice[0], r.dice[1], r.adj + 1); P.r.note = 'Lider kaleci +1'; }
+    if (id === 'kafaci') { use(m, c, 'Kafacı'); P.r = reEval(m, P, r.dice, r.adj + 2); P.r.note = 'Kafacı +2'; }
+    if (id === 'bitirici') { use(m, c, 'Bitirici'); P.r = reEval(m, P, r.dice, r.adj + 1); P.r.note = 'Bitirici +1'; }
     if (id.startsWith('maestro')) {
       use(m, c, 'Maestro'); const i = +id[7], d = id[8] === '+' ? 1 : -1, dc = r.dice.slice(); dc[i] += d;
       P.r = evaluate(m, c, mk, dc[0], dc[1], r.adj); P.r.note = 'Maestro zarı değiştirdi';
     }
-    if (id === 'kayarak') { use(m, mk, 'Kayarak'); rerollBoth(m); P.r.note = 'Kayarak müdahale: yeniden atıldı'; }
+    if (id === 'pres') { use(m, mk, 'Pres'); swap('L2', 'Pres: rakip topu kaptı'); }
+    if (id === 'kayarak') { use(m, mk, 'Kayarak müdahale'); rerollBoth(m); P.r.note = 'Kayarak müdahale: yeniden atıldı'; }
+    if (id === 'hava') { use(m, mk, 'Hava hakimi'); rerollBoth(m); P.r.note = 'Hava hakimi: korner yeniden atıldı'; }
+    if (id === 'ucan') { use(m, mk, 'Uçan kaleci'); P.r = reEval(m, P, r.dice, r.adj - 1); P.r.note = 'Uçan kaleci −1'; }
+    if (id === 'avci') { use(m, mk, 'Penaltı avcısı'); P.r = reEval(m, P, r.dice, r.adj - 2); P.r.note = 'Penaltı avcısı −2'; }
+    if (id === 'cikis') { use(m, mk, 'Hızlı çıkış'); P.fast = true; P.r = Object.assign({}, r, { note: 'Hızlı çıkış: kaleci oyunu orta sahadan +1 ile başlatacak' }); }
     m.last_roll = { c, mk, r: P.r, z: m.z, pen: m.pen };
     return P.r;
   }
@@ -388,13 +417,13 @@
   function aiChoose(m, opts) {
     const r = m.pending.r; let pickO = null, bv = value(r.out, m.z);
     for (const o of opts) {
-      if (o.id === 'hizli' || o.id === 'lider' || o.id === 'kayarak') return o.id;
+      if (o.always) return o.id;
       if (o.val !== undefined && o.val > bv + 0.5) { bv = o.val; pickO = o.id; }
     }
     return pickO;
   }
-  const kediAvailable = (m) => !!m.pending && !m.pending.field && m.pending.r.out.k === 'GOL' && can(m, m.pending.mk, 'Kedi');
-  function useKedi(m) { const P = m.pending; use(m, P.mk, 'Kedi'); rerollBoth(m); P.r.note = 'Kedi: kaleci yeniden attırdı'; m.last_roll = { c: P.c, mk: P.mk, r: P.r, z: 4, pen: m.pen }; }
+  const kediAvailable = () => false; // eski arayüz: kaleci yetenekleri artık defOptions içinde
+  function useKedi() {}
 
   function outText(o) {
     let t = OUT_TR[o.k + (o.n || '')] || OUT_TR[o.k] || o.k;
@@ -492,7 +521,7 @@
   }
   function commit(m) {
     let ref = judge(m); while (ref && ref.need) ref = judge(m, refDie());
-    const { c, mk, r } = m.pending, me = m.pos, op = 1 - me, o = r.out, z = m.z;
+    const { c, mk, r, fast } = m.pending, me = m.pos, op = 1 - me, o = r.out, z = m.z;
     r.uses.forEach(([p, k]) => use(m, p, k));
     const who = m.names ? m.names[me] : me === 0 ? 'Sen' : 'Bilgisayar';
     const chk = r.chkTxt ? ` [${r.chkTxt} ${r.pass ? '✓' : '✗'}]` : '';
@@ -516,10 +545,9 @@
       case 'KAL': m.last[me] = c.id; break;
       case 'L': lose(o.n, o.b); cls = 'bad'; break;
       case 'SHOT': m.z = 4; m.bonus = o.b; shooter = z === 3 ? c : null; cls = 'good'; break;
-      case 'USHOT': m.z = 4; m.bonus = has(c, 'Uzaktan') ? 0 : o.b; shooter = c; cls = 'good'; break;
+      case 'USHOT': m.z = 4; m.bonus = o.b; shooter = c; cls = 'good'; break;
       case 'FK': {
-        const fk = line(m, me, 'MID').find((p) => has(p, 'Frikikçi'));
-        shooter = fk || best(line(m, me, 'FWD')); m.z = 4; m.bonus = fk ? 0 : z === 3 ? -1 : -2; cls = 'good';
+        shooter = best(line(m, me, 'FWD')); m.z = 4; m.bonus = z === 3 ? -1 : -2; cls = 'good';
         text += ` · frikiği ${shooter.name} kullanacak`; break;
       }
       case 'PEN': m.z = 4; m.bonus = 3; m.pen = true; shooter = best(line(m, me, 'FWD')); cls = 'good'; text += ` · penaltıyı ${shooter.name} kullanacak`; break;
@@ -530,8 +558,9 @@
         m.last = [null, null]; cls = 'good'; break;
       }
       case 'GOL': m.g[me]++; m.scorers.push({ t: me, id: c.id, name: c.name }); lose(2, 0); cls = 'goal'; break;
-      case 'TUT': if (has(gk(m, op), 'Libero')) { lose(2, 1); text += ' · Libero kaleci hızlı başlattı'; } else lose(1, 0); cls = 'bad'; break;
-      case 'TUTH': lose(2, 0); cls = 'bad'; break;
+      case 'TUT': case 'TUTH':
+        if (fast) lose(2, 1); else lose(o.k === 'TUT' ? 1 : 2, 0);
+        cls = 'bad'; break;
       case 'AUT': lose(1, 0); cls = 'bad'; break;
       case 'DIREK': m.z = 3; m.last = [null, null]; break;
     }
@@ -590,8 +619,8 @@
   function autoPlay(m) {
     while (!m.over) {
       const cc = aiCarrier(m), P = roll(m, cc, aiMarker(m, cc));
-      if (P.field) { let o = attOptions(m), ch = aiChoose(m, o); if (ch) applyOption(m, ch); o = defOptions(m); ch = aiChoose(m, o); if (ch) applyOption(m, ch); }
-      else if (kediAvailable(m)) useKedi(m);
+      let o = attOptions(m), ch = aiChoose(m, o); if (ch) applyOption(m, ch);
+      o = defOptions(m); ch = aiChoose(m, o); if (ch) applyOption(m, ch);
       commit(m);
     }
     return m;
@@ -616,7 +645,7 @@
     }
   }
 
-  root.ZF = { setRng: (seed) => { RNG = seed == null ? Math.random : seedRng(seed); DRAWS = 0; }, draws: () => DRAWS, d6, ZONES, OUT_TR, SKILLS, LIMIT, POS, POS_TR, NEED, BUDGET, TICKS, STRATS, setPrice: (p) => (PRICE = p), setCap: (c, sc) => { STAR_CAP = c; if (sc) SHOT_CAP = sc; },
+  root.ZF = { setRng: (seed) => { RNG = seed == null ? Math.random : seedRng(seed); DRAWS = 0; }, draws: () => DRAWS, d6, ZONES, OUT_TR, SKILLS, LIMIT, fixSkills, POS, POS_TR, NEED, BUDGET, TICKS, STRATS, setPrice: (p) => (PRICE = p), setCap: (c, sc) => { STAR_CAP = c; if (sc) SHOT_CAP = sc; },
     makePlayer, makePool, aiDraft, setTaken, makeList, stratByName, R, judge, REF, newMatch, carriers, markers, roll, attOptions, defOptions, applyOption, aiChoose, commit, commitShot: commit,
     kediAvailable, useKedi, preview, grid, minute, CORNER, PEN_DIRS, PEN_CATS, aiPenDir, penText, penGoal, autoPlay, PRICE: () => PRICE, aiCarrier, aiMarker, PAIR, left, has, gk, outText, value };
 })(typeof window !== 'undefined' ? window : globalThis);

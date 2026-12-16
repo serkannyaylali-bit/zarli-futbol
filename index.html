@@ -257,8 +257,12 @@ const nm = (p) => p.name.split(' ')[0];
 const CAT_KEY = { 'Uzun top': 'uzun_top', 'Baskı altında': 'baski', 'Top sürme': 'top_surme', 'Kaleci oyunu': 'kaleci_oyunu', 'Faul ve ikili mücadele': 'faul_ikili', 'Kısa pas': 'kisa_pas',
   'Çalım': 'calim', 'Faul': 'faul', 'Ara pası': 'ara_pasi', 'Kanat': 'kanat', 'İkili mücadele': 'ikili', 'Ceza sahası': 'ceza_sahasi', 'Orta': 'orta', 'Olay': 'olay', 'Pas oyunu': 'pas_oyunu',
   'Uzaktan': 'uzaktan', 'Plase': 'plase', 'Sert vuruş': 'sert_vurus', 'Kafa': 'kafa', 'Karşı karşıya': 'karsi_karsiya', 'Seken top': 'seken_top', 'Kaleci': 'kaleci' };
-const SKILL_KEY = [[/Refleks/, 'y_refleks'], [/Kedi/, 'y_kedi'], [/Libero/, 'y_libero'], [/Lider/, 'y_lider'], [/Soğukkanlı/, 'y_sogukkanli'], [/Kayarak/, 'y_kayarak'], [/stoper/i, 'y_stoper'],
-  [/Kesici/, 'y_kesici'], [/Maestro/, 'y_maestro'], [/Dinamo/, 'y_dinamo'], [/Pres/, 'y_pres'], [/Frikikçi/, 'y_frikikci'], [/Fırsatçı/, 'y_firsatci'], [/Hızlı/, 'y_hizli'], [/Kafacı/, 'y_kafaci']];
+// Yetenek anları için spiker: kayıtlı eski cümlelerden yeni yeteneğe uyanlar (ses dosyaları aynı kalır)
+(() => { const L = SP.lines, pick = (k, ...i) => (L[k] ? i.map((n) => L[k][n]).filter(Boolean) : []);
+  Object.assign(L, { y_ucan: pick('y_kedi', 0, 1, 2).concat(pick('y_refleks', 1)), y_cikis: pick('y_libero', 1, 2), y_avci: pick('y_refleks', 0, 1, 2), y_temiz: pick('y_sogukkanli', 0, 1, 2),
+    y_hava: pick('y_kafaci', 1, 2).concat(pick('y_kesici', 1)), y_motor: pick('y_dinamo', 1, 2), y_bitirici: pick('y_firsatci', 1, 2) }); })();
+const SKILL_KEY = [[/Uçan kaleci/, 'y_ucan'], [/Hızlı çıkış/, 'y_cikis'], [/Penaltı avcısı/, 'y_avci'], [/Kayarak/, 'y_kayarak'], [/Temiz top/, 'y_temiz'], [/Hava hakimi/, 'y_hava'],
+  [/Maestro/, 'y_maestro'], [/Motor/, 'y_motor'], [/Pres/, 'y_pres'], [/Bitirici/, 'y_bitirici'], [/Hızlı/, 'y_hizli'], [/Kafacı/, 'y_kafaci']];
 function openKeys(m) { // zar atılmadan önce
   const k = [];
   if (m.tick >= Z.TICKS / 2 && !m.saidHalf) { m.saidHalf = true; k.push('ikinci_yari'); }
@@ -309,7 +313,8 @@ function market() {
     Güç 10 yıldız üzerinden. Satırdaki "fark", topu taşıyanın gücü eksi markaj yapanınki, ikiye bölünür (en fazla ±2), artı bonus. Topu kimin taşıyacağını ve markajı kimin yapacağını oyun seçer: aynı mevkideki oyuncular sırayla oynar (topa en az dokunan çıkar), yani kadrodaki herkes önemli. Her hatta iki takımın güçlü oyuncuları aynı kanatta (sahanın üst tarafı), zayıfları diğer kanatta karşı karşıya gelir: 9★ forvetinin karşısına rakibin güçlü defansı, 5★ forvetinin karşısına zayıf defansı çıkar.
     Fark gerekenden yarım eksikse beyaz zar çift gelirse yine geçer. Maç 50 atış sürer; saat bunu 90 dakika gibi gösterir (her atış yaklaşık 2 dakika).
     Penaltıda atan ve kaleci birbirini görmeden köşe seçer (sol, orta, sağ). Farklı yer seçilirse kırmızı zar 1 gelmedikçe gol. Aynı yer seçilirse kaleci avantajlı: kırmızı zar + güç farkı 4'e ulaşırsa yine gol, yoksa kurtarış.
-    Korner kendi zar tablosuyla oynanır: kırmızı zar topun nereye gittiğini (ön direk, arka direk, penaltı noktası, kısa korner, kaleci, kargaşa), beyaz zar ne olduğunu seçer. Topu forvet karşılar, karşısında rakip defans; Kafacı forvet varsa topu o karşılar (+1).
+    Korner kendi zar tablosuyla oynanır: kırmızı zar topun nereye gittiğini (ön direk, arka direk, penaltı noktası, kısa korner, kaleci, kargaşa), beyaz zar ne olduğunu seçer. Topu forvet karşılar, karşısında rakip defans; Kafacı forvet varsa topu o karşılar, Hava hakimi defans varsa onu o karşılar.
+    Yetenekler: 5–8★ oyuncunun bir, 9–10★ oyuncunun iki yeteneği var. Her yetenek maçta 2 kez kullanılır (Uçan kaleci 1 kez). Zarlar geldikten sonra yetenek sonucu değiştirecekse sana sorulur; önce saldıran, sonra savunan karar verir.
     Hakem de var: pozisyon sahada oynanır, şüpheli bir an varsa hakem kendi sarı zarını atar (iki taraf için de). Pasla hücuma çıkarken 1 gelirse ofsayt. Güçler denkse ikili mücadelede 1 savunma faulü (ceza sahasında penaltı, atak iyi gidiyorsa avantaj), 6 hücum faulü. Faul olursa kart zarı yalnızca kartı belirler: savunma faulünde 5–6 sarı (penaltıda 6 kırmızı), hücum faulünde 6 sarı. Bazı goller VAR'a gider (kafa, arka direk, dönen top, kaleciyle temas): hakem zarı 1 gelirse gol iptal, 2–6 gol geçerli.
     Kırmızı kart gören takım sahadaki her atışta −1 ile oynar. İkinci yarıdaki her 2 duraksama (faul, penaltı, kart) maç sonuna 1 dakika uzatma (1 atış) ekler (en fazla 5). Uzatma dolduğunda atak sürüyorsa hakem bekler: top rakibe geçince, gol, aut, taç ya da ofsayt olunca son düdük çalar (en fazla 4 dakika daha).</p></details>
     ${Z.POS.map((pos) => `<h2>${Z.POS_TR[pos]} <span class="muted" style="font:17px 'Patrick Hand'">· ${Z.NEED[pos]} alınacak</span></h2>` +
@@ -711,19 +716,16 @@ async function throwDice() {
   }
   Z.roll(m, c, mk, dirs);
   await reveal(m.pending.r, z0, pen0);
-  if (m.pending.field) {
-    for (const [side, opts] of [['att', Z.attOptions(m)], ['def', null]]) {
-      const o = opts || Z.defOptions(m);
-      if (!o.length) continue;
-      const team = side === 'att' ? m.pos : 1 - m.pos, mine = online() ? team === ME() : duo() || (side === 'att') === you;
-      const ch = online() ? (mine ? sendOpt(await askUser(o, null)) : await remoteOpt(o, team)) : mine ? await askUser(o, duo() ? m.names[team] : null) : Z.aiChoose(m, o);
-      if (ch && duo()) m.pending.r.note = m.names[side === 'att' ? m.pos : 1 - m.pos] + ': ' + m.pending.r.note;
-      if (ch) { Z.applyOption(m, ch); if (!mine && !duo()) m.pending.r.note = 'Rakip yetenek kullandı: ' + m.pending.r.note; await reveal(m.pending.r, z0, pen0, true); }
+  for (const side of ['att', 'def']) { // yetenek kartları: önce saldıran, sonra savunan (sahada da şutta da)
+    const o = side === 'att' ? Z.attOptions(m) : Z.defOptions(m);
+    if (!o.length) continue;
+    const team = side === 'att' ? m.pos : 1 - m.pos, mine = online() ? team === ME() : duo() || (side === 'att') === you;
+    const ch = online() ? (mine ? sendOpt(await askUser(o, null)) : await remoteOpt(o, team)) : mine ? await askUser(o, duo() ? m.names[team] : null) : Z.aiChoose(m, o);
+    if (ch) {
+      Z.applyOption(m, ch);
+      if (duo()) m.pending.r.note = m.names[team] + ': ' + m.pending.r.note; else if (!mine) m.pending.r.note = 'Rakip yetenek kullandı: ' + m.pending.r.note;
+      await reveal(m.pending.r, z0, pen0, true);
     }
-  } else if (Z.kediAvailable(m)) {
-    const ko = [{ id: 'kedi', label: 'Kedi: gol olacak şutu yeniden attır (tek hakkın)' }];
-    const ch = online() ? (1 - m.pos === ME() ? sendOpt(await askUser(ko, null)) : await remoteOpt(ko, 1 - m.pos)) : duo() || !you ? await askUser(ko, duo() ? m.names[1 - m.pos] : null) : 'kedi';
-    if (ch) { Z.useKedi(m); if (duo()) m.pending.r.note = 'Kaleci Kedi yeteneğini kullandı!'; else if (you) m.pending.r.note = 'Rakip kaleci Kedi yeteneğini kullandı!'; await reveal(m.pending.r, 4, pen0, true); }
   }
   // Hakem: önce pozisyon sahada gelişir; şüphe varsa oyun durur ve sarı zar ayrı atılır
   let ref = Z.judge(m), pre = false; // şutta yalnızca VAR
@@ -750,7 +752,7 @@ async function throwDice() {
   // sonucu önce hesapla (kart/yarı bilgisi için), sahnede oynat, sonra göster
   Z.commit(m);
   const added = m.log.slice(0, m.log.length - n0), rollT = added[added.length - 1].t;
-  S.view.after = [...rollT.split(' · ').filter((s) => /kart|kullanacak|Kafacı|Libero/.test(s) && !/^Hakem zarı/.test(s)), ...added.slice(0, -1).reverse().map((l) => l.t)].join(' · ');
+  S.view.after = [...rollT.split(' · ').filter((s) => /kart|kullanacak|Kafacı|Hızlı çıkış/.test(s) && !/^Hakem zarı/.test(s)), ...added.slice(0, -1).reverse().map((l) => l.t)].join(' · ');
   const g = m.g.slice(), before = g.slice(); before[you ? 0 : 1] -= r.out.k === 'GOL' ? 1 : 0;
   const spk = linesFor(resultKeys(r, z0, m, you ? 0 : 1, before, S.view.after)); S.view.spk = spk.map((l) => l.t).join(' ');
   m.g[you ? 0 : 1] -= r.out.k === 'GOL' ? 1 : 0; // skor gol anına kadar eski kalsın
@@ -786,7 +788,7 @@ function autoNext() {
 const CLUBS = ['Ege Martıları', 'Toros Kaplanları', 'Kapadokya FK', 'Kartaltepe SK', 'Boğaz Yıldızları'];
 const WEEKS = 10, PRIZE = { w: 10, d: 5, l: 2, goal: 1 };
 const saveSeason = () => { try { localStorage.setItem('zf-season', JSON.stringify(S.season)); } catch (e) {} };
-const loadSeason = () => { try { return JSON.parse(localStorage.getItem('zf-season')); } catch (e) { return null; } };
+const loadSeason = () => { try { const se = JSON.parse(localStorage.getItem('zf-season')); if (se && se.teams) se.teams.forEach((t) => Z.fixSkills(t.players)); return se; } catch (e) { return null; } };
 function fixtures(n) { // çember yöntemi
   const ids = [...Array(n).keys()], rounds = [];
   for (let r = 0; r < n - 1; r++) {
@@ -1043,7 +1045,7 @@ function sendStart() {
 }
 function startOnline(d) {
   if (!Array.isArray(d.teams) || d.teams.length !== 2) return;
-  const T = JSON.parse(JSON.stringify(d.teams));
+  const T = JSON.parse(JSON.stringify(d.teams)); T.forEach((t) => Z.fixSkills(t)); // eski sürümden gelen yetenek adları
   hush(); S.mode = 'online'; S.inbox = []; S.waiter = null; S.waitNote = null; S.wantAgain = [false, false];
   if (S.net.role === 'guest') { S.myTeam = S.myTeam || { name: pref.name, players: T[1] }; S.oppTeam = { name: d.names[0], players: T[0] }; }
   Z.setRng(d.seed >>> 0);
