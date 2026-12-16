@@ -447,7 +447,7 @@
   //  Ceza sahasında savunma faulü ancak ikinci zar 4+ ise penaltı olur.
   //  Kırmızı kart: eksik kalan takım sahadaki her kontrolde −1 (rakip +1).
   const PASS_CATS = new Set(['Uzun top', 'Ara pası', 'Kanat', 'Orta', 'Pas oyunu', 'Kısa pas']);
-  const DUEL_CATS = new Set(['Baskı altında', 'Top sürme', 'Faul ve ikili mücadele', 'Çalım', 'İkili mücadele', 'Ceza sahası', 'Olay']);
+  const DUEL_CATS = new Set(['Faul ve ikili mücadele', 'İkili mücadele', 'Ceza sahası', 'Olay']);
   const REF = { offside: 1, foulDef: 1, foulAtt: 6, card: 5, var: 1 };
   const refDie = d6;
   // Hakem iki zarla karar verir ve ikinci zar birinciyle hiç çelişmez:

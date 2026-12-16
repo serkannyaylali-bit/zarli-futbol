@@ -284,7 +284,8 @@ const CAT_KEY = { 'Uzun top': 'uzun_top', 'Baskı altında': 'baski', 'Top sürm
   Object.assign(L, { y_ucan: pick('y_kedi', 0, 1, 2).concat(pick('y_refleks', 1)), y_cikis: pick('y_libero', 1, 2), y_avci: pick('y_refleks', 0, 1, 2), y_temiz: pick('y_sogukkanli', 0, 1, 2),
     y_hava: pick('y_kafaci', 1, 2).concat(pick('y_kesici', 1)), y_motor: pick('y_dinamo', 1, 2), y_bitirici: pick('y_firsatci', 1, 2) });
   // "Kontra atak!" yalnızca top yeni kazanılmışken söylenir
-  if (L.ilerle_hucum) { L.kontra = L.ilerle_hucum.filter((l) => /kontra|Hızlı bir atak|Bir anda/i.test(l.t)); L.ilerle_hucum = L.ilerle_hucum.filter((l) => !/kontra/i.test(l.t)); } })();
+  if (L.ilerle_hucum) { L.kontra = L.ilerle_hucum.filter((l) => /kontra|Hızlı bir atak|Bir anda/i.test(l.t)); L.ilerle_hucum = L.ilerle_hucum.filter((l) => !/kontra/i.test(l.t)); }
+  if (L.tur_kisa_pas) L.tur_kisa_pas = L.tur_kisa_pas.filter((l) => !/^Tek pas, tek pas/.test(l.t)); })(); // "Tek pas, tek pas!" tekrar gibi duyuluyor, söylenmez
 const SKILL_KEY = [[/Uçan kaleci/, 'y_ucan'], [/Hızlı çıkış/, 'y_cikis'], [/Penaltı avcısı/, 'y_avci'], [/Kayarak/, 'y_kayarak'], [/Temiz top/, 'y_temiz'], [/Hava hakimi/, 'y_hava'],
   [/Maestro/, 'y_maestro'], [/Motor/, 'y_motor'], [/Pres/, 'y_pres'], [/Bitirici/, 'y_bitirici'], [/Hızlı/, 'y_hizli'], [/Kafacı/, 'y_kafaci']];
 function openKeys(m) { // zar atılmadan önce
@@ -379,7 +380,7 @@ function start(same) {
   else if (!same) { S.you = S.picks.map(own); S.ai = Z.aiDraft(Z.makeList()); }
   S.m = Z.newMatch(S.you.map((p) => ({ ...p })), S.ai.players.map((p) => ({ ...p })));
   if (duo()) { S.m.names = S.duoNames.slice(); S.m.log[0].t = `Yazı-tura: topla başlayan ${S.m.names[S.m.pos]}. Maç orta sahadan başlıyor.`; }
-  S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
+  S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.fkSpot = null; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
 }
 
 // ---------- Maç ekranı
@@ -443,6 +444,12 @@ function layout(m) {
       const f = fk || m.shotFrom || { x: m.pen ? 88.5 : 84, y: 50 }; L[c.id] = [toX(a, f.x), Y(f.y)]; L[mk.id] = [toX(1 - a, 3), Y(50 + (f.y - 50) * 0.15)]; }
     else L[mk.id] = [L[c.id][0] + dir * 5, L[c.id][1] + 2];
     L.ball = [L[c.id][0] + dir * 2.2, L[c.id][1] + 0.8];
+    if (S.restart && m.z < 4 && !m.corner) { // faul: oyun faulün olduğu yerden başlar, en yakın takım arkadaşı topun başına geçer
+      const [rx, ry] = S.restart, tk = m.teams[a].filter((p) => p.pos !== 'GK' && !m.off[p.id] && L[p.id]).sort((p, q) => Math.hypot(L[p.id][0] - rx, L[p.id][1] - ry) - Math.hypot(L[q.id][0] - rx, L[q.id][1] - ry))[0];
+      if (tk) L[tk.id] = [rx - dir * 1.8, ry];
+      L.ball = [rx, ry];
+      Object.keys(L).forEach((id) => { if (id !== 'ball' && (!tk || id !== tk.id) && L[id] && Math.hypot(L[id][0] - rx, L[id][1] - ry) < 5 && m.teams[1 - a].some((p) => p.id === id)) L[id] = [L[id][0] + dir * 5, L[id][1]]; }); // rakip mesafeye çekilir
+    }
     if (m.corner) { // korner: topa en az dokunan orta saha (yoksa başka biri) bayrağa gider, top bayrakta durur
       const fy = S.cornerY === 99 ? 99 : 1, tk = m.teams[a].filter((p) => p.pos !== 'GK' && p.id !== c.id && !m.off[p.id]).sort((p, q) => (p.pos === 'MID' ? 0 : 1) - (q.pos === 'MID' ? 0 : 1))[0];
       if (tk) L[tk.id] = [toX(a, 100.5), Y(fy === 1 ? -1.5 : 101.5)];
@@ -527,6 +534,7 @@ async function playScene(m, r, c, mk, z, after) {
   const kind = corner ? 'corner' : z === 4 ? KIND[r.cat] || 'shot' : z === 3 && r.cat === 'Olay' ? 'box' : KIND[r.cat] || 'pass';
   const B = (x, y, ms, extra) => tween(Object.assign({ ball: P(x, y) }, extra || {}), ms);
   let hx = cx, hy = cy, holder = c;
+  if (S.restart) { S.restart = null; await B(cx + 1.5, cy, calm ? 0 : 450); } // faul yerinden kullanılan top
   if (S.fromCorner) { S.fromCorner = false; await B(cx + 1.5, cy, calm ? 0 : 520); } // korner ortası: top bayraktan kullanan oyuncuya
   if (corner && r.cat === 'Kısa korner') { // kısa korner: sonra ceza sahasına orta ya da geriden şut
     if (['SHOT', 'GOL', 'KOR'].includes(o.k)) { await B(89, 50, 420); hx = 89; hy = 50; }
@@ -600,7 +608,7 @@ function chart(m) {
   const V = S.view, busy = !!(V && S.busy && S.grid);
   const z = busy ? V.z : m.z, g = busy ? S.grid : (S.grid = (() => { const [c, mk] = pair(m); return Z.grid(m, c, mk); })());
   if (!busy) S.gridZ = m.z, S.gridYou = duo() || m.pos === 0, S.gridPen = false, S.gridKor = m.z === 3 && !!m.corner;
-  const you = S.gridYou, cats = S.gridPen ? Z.PEN_CATS : S.gridKor ? Z.CORNER.cats : Z.ZONES[S.gridZ].cats, hit = V && S.busy ? (V.stage === 'done' ? (V.r.dice[0] - 1) * 6 + V.r.dice[1] - 1 : S.cursor) : -1;
+  const you = S.gridYou, cats = S.gridPen ? Z.PEN_CATS : S.gridKor ? Z.CORNER.cats : Z.ZONES[S.gridZ].cats, hit = V && S.busy ? (V.stage === 'done' ? (V.r.dice[0] - 1) * 6 + V.r.dice[1] - 1 : -1) : -1;
   const row = V && S.busy && V.stage !== 'roll' ? V.r.dice[0] - 1 : -1;
   const cnt = { g: 0, n: 0, b: 0 }, goals = g.filter((r) => r.out.k === 'GOL').length;
   const cells = g.map((r, i) => { const c = cls36(r, S.gridZ, you); cnt[c]++; return `<span class="ch ${c} ${hit === i ? 'cur' : ''} ${row >= 0 && Math.floor(i / 6) !== row ? 'dim' : ''}" id="c${i}">${r.out.k === 'GOL' ? '●' : ''}</span>`; });
@@ -696,26 +704,22 @@ function leaveMatch() { netLeave(); hush(); S.m = null; S.busy = false; S.ask = 
 async function settle(ms) { if (!S.m) return; match(); await tween(layout(S.m), ms || 550); }
 
 // Zar animasyonu: önce kırmızı durur, sonra beyaz
-async function reveal(r, z, pen, quick) {
-  S.view = { r, z, pen, stage: 'roll', shown: [rnd(), rnd()] };
+async function reveal(r, z, pen, quick, still) {
+  S.view = { r, z, pen, stage: still ? 'done' : 'roll', shown: still ? r.dice.slice() : [rnd(), rnd()] };
   if (!quick) S.yel = { v: S.yel.v, spin: false, lit: false };
   S.refNote = null; S.flag = null;
   match();
-  const t1 = calm ? 0 : quick ? 400 : 650, t2 = calm ? 0 : quick ? 300 : 500;
-  if (!calm) rattle(t1 + t2);
+  if (still) return; // zarı değiştirmeyen yetenek: zarlar yeniden dönmez
+  const t1 = calm ? 0 : quick ? 500 : 900; // iki zar birlikte yuvarlanır, aynı anda durur
+  if (!calm) rattle(t1);
   const spin = setInterval(() => {
     const dr = document.getElementById('dr'), dw = document.getElementById('dw');
-    if (S.view.stage === 'roll' && dr) dr.innerHTML = pips(rnd());
-    if (S.view.stage !== 'done' && dw) dw.innerHTML = pips(rnd());
+    if (S.view.stage === 'roll') { if (dr) dr.innerHTML = pips(rnd()); if (dw) dw.innerHTML = pips(rnd()); }
     const dy = document.getElementById('dy'); if (S.yel.spin && dy) dy.innerHTML = pips(rnd());
-    const old = document.getElementById('c' + S.cursor); if (old) old.classList.remove('cur');
-    S.cursor = S.view.stage === 'roll' ? Math.floor(Math.random() * 36) : (r.dice[0] - 1) * 6 + Math.floor(Math.random() * 6);
-    const nw = document.getElementById('c' + S.cursor); if (nw) nw.classList.add('cur');
   }, 70);
-  await wait(t1); S.view.stage = 'red'; S.view.shown = [r.dice[0], rnd()]; tick(0.8); match();
+  await wait(t1); clearInterval(spin); S.view.stage = 'done'; S.view.shown = r.dice.slice(); S.cursor = (r.dice[0] - 1) * 6 + r.dice[1] - 1;
+  tick(0.9); tick(0.7, 0.06); match();
   if (!quick) sayKeys(['tur_' + CAT_KEY[r.cat]]);
-  await wait(t2); clearInterval(spin); S.view.stage = 'done'; S.view.shown = r.dice.slice();
-  tick(0.9); match();
 }
 const askUser = (opts, who, title, yel, sub, must) => new Promise((done) => { S.ask = { opts, done, who, title, yel, sub, must }; match(); });
 // Penaltı: atan ve kaleci köşeyi gizlice seçer. Online'da önce kendi seçimin gider, sonra rakibinki beklenir; seçimler zar atılınca görünür.
@@ -775,9 +779,9 @@ async function throwDice() {
     const team = side === 'att' ? m.pos : 1 - m.pos, mine = online() ? team === ME() : duo() || (side === 'att') === you;
     const ch = online() ? (mine ? sendOpt(await askUser(o, null)) : await remoteOpt(o, team)) : mine ? await askUser(o, duo() ? m.names[team] : null) : Z.aiChoose(m, o);
     if (ch) {
-      Z.applyOption(m, ch);
+      Z.applyOption(m, ch); const still = !/^(hizli|kayarak|hava|maestro)/.test(ch);
       if (duo()) m.pending.r.note = m.names[team] + ': ' + m.pending.r.note; else if (!mine) m.pending.r.note = 'Rakip yetenek kullandı: ' + m.pending.r.note;
-      await reveal(m.pending.r, z0, pen0, true);
+      await reveal(m.pending.r, z0, pen0, true, still);
     }
   }
   // Hakem: önce pozisyon sahada gelişir; şüphe varsa oyun durur ve sarı zar ayrı atılır
@@ -813,6 +817,7 @@ async function throwDice() {
   m.g[you ? 0 : 1] -= r.out.k === 'GOL' ? 1 : 0; // skor gol anına kadar eski kalsın
   const saved = { pos: m.pos, z: m.z, tick: m.tick, over: m.over };
   Object.assign(m, { pos: you ? 0 : 1, z: z0, tick: saved.tick - 1, over: false }); match();
+  voice(spk); // spiker sahadaki hareketle aynı anda başlar
   if (!pre) { S.fromCorner = cor0; await playScene(m, r, c, mk, z0, S.view.after); }
   else {
     const rf = r.ref || {};
@@ -820,11 +825,12 @@ async function throwDice() {
     if (rf.call && rf.call !== 'devam') await flash({ ofsayt: 'OFSAYT', faul: 'FAUL', avantaj: 'AVANTAJ', penalti: 'PENALTI!', hucum_faulu: 'HÜCUM FAULÜ', var_gol: 'GOL GEÇERLİ', var_iptal: 'GOL İPTAL' }[rf.call], rf.call === 'var_gol' ? 'goal' : 'warn', 700);
     if (/KIRMIZI/.test(S.view.after)) await flash('KIRMIZI KART!', 'red', 900); else if (/sarı kart/.test(S.view.after)) await flash('SARI KART', 'yel', 650);
   }
+  { const rc = r.ref && r.ref.call, foul = rc === 'faul' || rc === 'hucum_faulu' || (!rc && /faul/i.test(r.title) && !['FK', 'PEN', 'GOL', 'SHOT', 'USHOT', 'KOR'].includes(r.out.k));
+    S.restart = foul && !/İlk yarı bitti|Maç bitti/.test(S.view.after) && S.pos && S.pos.ball ? S.pos.ball.slice() : null; } // faulden sonra oyun buradan başlar
   if (/Maç bitti/.test(S.view.after)) whistle('bitis'); else if (/İlk yarı bitti/.test(S.view.after)) whistle('devre');
   S.refNote = null;
   Object.assign(m, saved); m.g = g;
   S.view.played = true;
-  voice(spk);
   if (r.out.k === 'GOL') { try { if (navigator.vibrate) navigator.vibrate([80, 60, 160]); } catch (e) {} }
   if (m.over && !m.counted) { m.counted = true; S.record[m.g[0] > m.g[1] ? 0 : m.g[0] === m.g[1] ? 1 : 2]++; }
   S.busy = false; await settle(); autoNext();
@@ -921,7 +927,7 @@ function seasonMatch() {
   S.you = se.teams[0].players; S.ai = { name: se.teams[o].name, players: se.teams[o].players }; S.oppIdx = o;
   S.m = Z.newMatch(S.you.map((p) => ({ ...p })), S.ai.players.map((p) => ({ ...p })));
   S.m.names = [se.teams[0].name, se.teams[o].name];
-  S.view = null; S.sel = null; S.ask = null; S.busy = false; S.pos = null; S.recorded = false; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
+  S.view = null; S.sel = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.fkSpot = null; S.recorded = false; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
 }
 // Maç bitince: sonucu kaydet, diğer maçları oyna, para dağıt, bilgisayar transferleri, yeni liste
 function finishWeek() {
@@ -1110,7 +1116,7 @@ function startOnline(d) {
   S.m = Z.newMatch(T[0].map((p) => ({ ...p })), T[1].map((p) => ({ ...p })));
   S.m.names = [String(d.names[0] || 'Mavi').slice(0, 12), String(d.names[1] || 'Kırmızı').slice(0, 12)];
   S.m.log[0].t = `Yazı-tura: topla başlayan ${S.m.names[S.m.pos]}. Maç orta sahadan başlıyor.`;
-  S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.lastOpen = null; S.refNote = null; S.leaveAsk = false;
+  S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.fkSpot = null; S.lastOpen = null; S.refNote = null; S.leaveAsk = false;
   match(); scrollTo(0, 0); sayKeys(['baslama']); whistle('baslama'); barNow(); netPump();
 }
 function pressRoll() {
