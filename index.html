@@ -181,6 +181,28 @@ function tick(vol, at) {
   } catch (e) {}
 }
 const rattle = (ms) => { for (let x = 0; x < ms / 1000; x += 0.05 + Math.random() * 0.07) tick(0.35, x); };
+// Hakem düdüğü (WebAudio ile üretilir, ses dosyası yok): içindeki bilyenin titreşimi gibi hızlı dalgalanan tiz ses
+const WHISTLE = { kisa: [[0, 0.24]], uzun: [[0, 0.8]], gol: [[0, 0.55]], baslama: [[0, 0.6]], devre: [[0, 0.3], [0.45, 0.95]], bitis: [[0, 0.3], [0.45, 0.3], [0.9, 1.2]] };
+function whistle(kind) {
+  if (!pref.sound) return;
+  try {
+    AC = ctx(); if (!AC) return;
+    (WHISTLE[kind] || WHISTLE.kisa).forEach(([at, len]) => blow(AC.currentTime + 0.03 + at, len));
+  } catch (e) {}
+}
+function blow(t, len) {
+  const out = AC.createGain(), v = 0.15;
+  out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(v, t + 0.025); out.gain.setValueAtTime(v, t + len - 0.06); out.gain.linearRampToValueAtTime(0, t + len);
+  const trill = AC.createGain(), lfo = AC.createOscillator(), depth = AC.createGain(); // bilye titreşimi
+  trill.gain.value = 0.65; lfo.frequency.value = 34 + Math.random() * 8; depth.gain.value = 0.35; lfo.connect(depth); depth.connect(trill.gain);
+  [2780, 2860].forEach((f) => { const o = AC.createOscillator(); o.frequency.setValueAtTime(f * 0.93, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05); o.connect(trill); o.start(t); o.stop(t + len); });
+  const n = AC.createBuffer(1, Math.ceil(AC.sampleRate * len), AC.sampleRate), d = n.getChannelData(0); // nefes
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const ns = AC.createBufferSource(), bp = AC.createBiquadFilter(), ng = AC.createGain();
+  ns.buffer = n; bp.type = 'bandpass'; bp.frequency.value = 2800; bp.Q.value = 3; ng.gain.value = 0.22;
+  ns.connect(bp); bp.connect(ng); ng.connect(trill); trill.connect(out); out.connect(AC.destination);
+  lfo.start(t); lfo.stop(t + len); ns.start(t); ns.stop(t + len);
+}
 
 // ---------- Spiker: önce kayıtlı ses dosyası (ses/<id>.mp3), yoksa cihazın Türkçe sesi (Web Speech API)
 const TTS = 'speechSynthesis' in window ? window.speechSynthesis : null;
@@ -357,7 +379,7 @@ function start(same) {
   else if (!same) { S.you = S.picks.map(own); S.ai = Z.aiDraft(Z.makeList()); }
   S.m = Z.newMatch(S.you.map((p) => ({ ...p })), S.ai.players.map((p) => ({ ...p })));
   if (duo()) { S.m.names = S.duoNames.slice(); S.m.log[0].t = `Yazı-tura: topla başlayan ${S.m.names[S.m.pos]}. Maç orta sahadan başlıyor.`; }
-  S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); autoNext();
+  S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
 }
 
 // ---------- Maç ekranı
@@ -527,7 +549,7 @@ async function playScene(m, r, c, mk, z, after) {
   else if (kind === 'dribble') { const t = [cx + 9, cy - side * 5]; await tween({ [c.id]: P(...t), ball: P(t[0] + 1.5, t[1]), [mk.id]: P(t[0] + 2, t[1] + 2) }, 500); hx = t[0]; hy = t[1]; }
   else if (kind === 'press') { await tween({ [mk.id]: P(cx + 1.5, cy + 1) }, 280); await B(cx + 1, cy - 3, 180); }
   else if (kind === 'gk') { await B(5, 50, 420); hx = 5; hy = 50; holder = ogk; }
-  else if (kind === 'duel') { await tween({ [mk.id]: P(cx + 0.8, cy + 0.5) }, 260); if (/faul/i.test(r.title)) await flash('FAUL!', 'warn', 600); }
+  else if (kind === 'duel') { await tween({ [mk.id]: P(cx + 0.8, cy + 0.5) }, 260); if (/faul/i.test(r.title)) { whistle('kisa'); await flash('FAUL!', 'warn', 600); } }
   else if (kind === 'through') { const t = [Math.min(84, cx + 26), 50 + (Math.random() * 20 - 10)]; await tween({ [fwd.id]: P(...t) }, 300); await B(...t, 420); hx = t[0]; hy = t[1]; holder = fwd; }
   else if (kind === 'wing') { const t = [Math.min(88, cx + 14), side > 0 ? 7 : 93]; await tween({ [c.id]: P(...t), ball: P(t[0] + 1.5, t[1]) }, 520); hx = t[0]; hy = t[1]; }
   else if (kind === 'box') { const t = [90, 50 + (Math.random() * 16 - 8)]; await tween({ [c.id]: P(...t), ball: P(t[0] + 1.2, t[1]), [mk.id]: P(t[0] + 1.6, t[1] + 1.8) }, 520); hx = t[0]; hy = t[1]; if (/faul|temas|düşür|çekildi/i.test(r.title)) await flash('TEMAS!', 'warn', 500); }
@@ -535,9 +557,9 @@ async function playScene(m, r, c, mk, z, after) {
   else if (kind === 'oneone') { await tween({ [c.id]: P(90, cy), ball: P(92, cy), [gk.id]: P(94, 50) }, 450); }
   const py = (d) => 50 + (a === 0 ? 1 : -1) * ({ sol: -4, orta: 0, sag: 4 }[d] || 0); // atanın solu, hücum yönüne göre
   const gx = (x) => [toX(a, x)], gy = r.dirs ? py(r.dirs.a) : 50 + (Math.random() * 8 - 4), kd = r.dirs ? { [gk.id]: P(96, py(r.dirs.k)) } : null;
-  if (/Ofsayt!?$/.test(r.title) || r.title === 'Ofsayt' || r.title === 'Ara pası ofsayta takıldı') await flash('OFSAYT', 'warn', 600);
+  if (/Ofsayt!?$/.test(r.title) || r.title === 'Ofsayt' || r.title === 'Ara pası ofsayta takıldı') { whistle('kisa'); await flash('OFSAYT', 'warn', 600); }
   switch (o.k) {
-    case 'GOL': await B(101.5, gy, 320, kd); tick(1); await flash('GOOOL!', 'goal', 1100); break;
+    case 'GOL': await B(101.5, gy, 320, kd); tick(1); whistle('gol'); await flash('GOOOL!', 'goal', 1100); break;
     case 'TUT': await B(96, r.dirs ? py(r.dirs.k) : 50, 330, kd || { [gk.id]: P(96, 50) }); await flash('KURTARIŞ', '', 500); break;
     case 'TUTH': await B(96, r.dirs ? py(r.dirs.k) : 44, 330, kd || { [gk.id]: P(96, 44) }); await flash('MÜTHİŞ KURTARIŞ!', '', 650); break;
     case 'AUT': await B(103, r.dirs ? (gy < 50 ? 18 : 82) : Math.random() < 0.5 ? 18 : 82, 380, kd); await flash('AUT', '', 450); break;
@@ -548,8 +570,8 @@ async function playScene(m, r, c, mk, z, after) {
       else { const k = S.pos[mk.id]; await tween({ ball: [k[0] - dir * 1.2, k[1]] }, 300); ky = fromY(k[1]); }
       S.cornerY = ky < 50 ? 1 : 99; await B(99.4, S.cornerY === 1 ? 0.6 : 99.4, 380); await flash('KORNER', '', 500); break;
     }
-    case 'PEN': await B(88, 50, 300); await flash('PENALTI!', 'warn', 800); break;
-    case 'FK': await flash('SERBEST VURUŞ', 'warn', 650); break;
+    case 'PEN': await B(88, 50, 300); if (!(r.ref && r.ref.call === 'penalti')) whistle('uzun'); await flash('PENALTI!', 'warn', 800); break;
+    case 'FK': if (!/faul/i.test(r.title)) whistle('kisa'); await flash('SERBEST VURUŞ', 'warn', 650); break;
     case 'SHOT': case 'USHOT': if (z < 4) { await B(Math.max(hx + 2, 78), Math.min(70, Math.max(30, hy)), 380); await flash('ŞUT POZİSYONU', '', 450); } break;
     case 'A': await B(o.n < z ? [0, 22, 46, 70][o.n] : Math.max(hx + 4, [0, 18, 44, 68][o.n]), o.n < z ? 50 + (hy - 50) * 0.6 : hy, 420); break; // geri pas geriye gider
     case 'L': { const k = S.pos[mk.id]; await tween({ ball: [k[0] - dir * 1.5, k[1]] }, 300); if (corner && o.n >= 2) await B(o.n === 2 ? 56 : 38, 50 + (fromY(k[1]) - 50) * 0.5, 420); break; } // kornerde uzaklaştırma
@@ -641,7 +663,7 @@ function match() {
     ${S.ask ? `<div class="opts ${S.ask.yel ? 'refask' : ''}"><div class="line">${S.ask.title ? `<b>${esc(S.ask.title)}</b>${S.ask.sub ? `<br><span class="muted">${esc(S.ask.sub)}</span>` : ''}` : `${S.ask.who ? `<b>${esc(S.ask.who)}</b>, y` : 'Y'}etenek kullanmak ister misin?`}</div>${S.ask.opts.map((o) => `<button class="opt ${S.ask.yel ? 'yelb' : ''}" data-o="${o.id}">${esc(o.label)}</button>`).join('')}${S.ask.yel || S.ask.must ? '' : '<button class="opt no" data-o="">Kullanma</button>'}</div>` : ''}
     ${m.over ? endBox(m) : ''}
     ${story(m)}
-    <div class="set">${duo() ? '' : `<label><input type="checkbox" id="auto" ${pref.auto ? 'checked' : ''}> Rakip kendi zarını atsın</label>`}<label><input type="checkbox" id="snd" ${pref.sound ? 'checked' : ''}> Zar sesi</label><label><input type="checkbox" id="spk" ${pref.spk ? 'checked' : ''}> Spiker${AUDIO.size ? ' (kayıtlı ses)' : TTS && !VOICE ? ' (Türkçe ses bulunamadı)' : ''}</label></div>
+    <div class="set">${duo() ? '' : `<label><input type="checkbox" id="auto" ${pref.auto ? 'checked' : ''}> Rakip kendi zarını atsın</label>`}<label><input type="checkbox" id="snd" ${pref.sound ? 'checked' : ''}> Zar ve düdük sesi</label><label><input type="checkbox" id="spk" ${pref.spk ? 'checked' : ''}> Spiker${AUDIO.size ? ' (kayıtlı ses)' : TTS && !VOICE ? ' (Türkçe ses bulunamadı)' : ''}</label></div>
     <details><summary>Maç defteri</summary><ul class="log">${m.log.slice(0, 60).map((l) => `<li class="${l.cls || ''}">${l.cls === 'half' || !l.tick ? '' : `<b>${Z.minute(l.tick - 1)}</b> `}${esc(l.t)}</li>`).join('')}</ul></details>
     <details id="kad" ${S.kadOpen ? 'open' : ''}><summary>Kadrolar · isimleri değiştirmek için dokun</summary><div class="roster">${duo() ? roster(m, 0, tn(0) + ' (mavi)', 'you') + roster(m, 1, tn(1) + ' (kırmızı)', 'cpu') : roster(m, 0, 'Sen (mavi)', 'you') + roster(m, 1, 'Bilgisayar (kırmızı) · ' + esc(S.ai.name), 'cpu')}</div></details>`;
   const go = app.querySelector('#go'); if (go) go.onclick = pressRoll;
@@ -768,6 +790,7 @@ async function throwDice() {
       const v = Z.d6(); S.yel = { v, spin: false, lit: true }; tick(0.9); // online: iki telefonda aynı tohumdan aynı sayı
       const kind = ref.kind, step = ref.need;
       ref = Z.judge(m, v);
+      if (step === 'yd' && ref) { const w = { ofsayt: 'kisa', faul: 'kisa', penalti: 'uzun', hucum_faulu: 'kisa', var_iptal: 'kisa', var_gol: 'gol' }[ref.call]; if (w) whistle(w); } // avantajda düdük yok
       if (ref && ref.call === 'ofsayt') S.flag = m.pos === 0 ? 'lin1' : 'lin2';
       S.refNote = { t: refSays(step, kind, v, ref), big: true }; match();
       if (step === 'yd') sayKeys([{ ofsayt: 'ofsayt', faul: 'faul_hakem', avantaj: 'avantaj', penalti: 'penalti_kazandi', hucum_faulu: 'hucum_faulu', var_gol: 'var_gol', var_iptal: 'var_iptal' }[ref && ref.call] || (kind === 'ofsayt' ? 'ofsayt_degil' : null)], true);
@@ -793,6 +816,7 @@ async function throwDice() {
     if (rf.call && rf.call !== 'devam') await flash({ ofsayt: 'OFSAYT', faul: 'FAUL', avantaj: 'AVANTAJ', penalti: 'PENALTI!', hucum_faulu: 'HÜCUM FAULÜ', var_gol: 'GOL GEÇERLİ', var_iptal: 'GOL İPTAL' }[rf.call], rf.call === 'var_gol' ? 'goal' : 'warn', 700);
     if (/KIRMIZI/.test(S.view.after)) await flash('KIRMIZI KART!', 'red', 900); else if (/sarı kart/.test(S.view.after)) await flash('SARI KART', 'yel', 650);
   }
+  if (/Maç bitti/.test(S.view.after)) whistle('bitis'); else if (/İlk yarı bitti/.test(S.view.after)) whistle('devre');
   S.refNote = null;
   Object.assign(m, saved); m.g = g;
   S.view.played = true;
@@ -893,7 +917,7 @@ function seasonMatch() {
   S.you = se.teams[0].players; S.ai = { name: se.teams[o].name, players: se.teams[o].players }; S.oppIdx = o;
   S.m = Z.newMatch(S.you.map((p) => ({ ...p })), S.ai.players.map((p) => ({ ...p })));
   S.m.names = [se.teams[0].name, se.teams[o].name];
-  S.view = null; S.sel = null; S.ask = null; S.busy = false; S.pos = null; S.recorded = false; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); autoNext();
+  S.view = null; S.sel = null; S.ask = null; S.busy = false; S.pos = null; S.recorded = false; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
 }
 // Maç bitince: sonucu kaydet, diğer maçları oyna, para dağıt, bilgisayar transferleri, yeni liste
 function finishWeek() {
@@ -1083,7 +1107,7 @@ function startOnline(d) {
   S.m.names = [String(d.names[0] || 'Mavi').slice(0, 12), String(d.names[1] || 'Kırmızı').slice(0, 12)];
   S.m.log[0].t = `Yazı-tura: topla başlayan ${S.m.names[S.m.pos]}. Maç orta sahadan başlıyor.`;
   S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.lastOpen = null; S.refNote = null; S.leaveAsk = false;
-  match(); scrollTo(0, 0); sayKeys(['baslama']); barNow(); netPump();
+  match(); scrollTo(0, 0); sayKeys(['baslama']); whistle('baslama'); barNow(); netPump();
 }
 function pressRoll() {
   const m = S.m;
