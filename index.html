@@ -310,7 +310,7 @@ function market() {
     Fark gerekenden yarım eksikse beyaz zar çift gelirse yine geçer. Maç 50 atış sürer; saat bunu 90 dakika gibi gösterir (her atış yaklaşık 2 dakika).
     Penaltıda atan ve kaleci birbirini görmeden köşe seçer (sol, orta, sağ). Farklı yer seçilirse kırmızı zar 1 gelmedikçe gol. Aynı yer seçilirse kaleci avantajlı: kırmızı zar + güç farkı 4'e ulaşırsa yine gol, yoksa kurtarış.
     Hakem de var: pozisyon sahada oynanır, şüpheli bir an varsa hakem kendi sarı zarını atar (iki taraf için de). Pasla hücuma çıkarken 1 gelirse ofsayt. Güçler denkse ikili mücadelede 1 savunma faulü (ceza sahasında penaltı, atak iyi gidiyorsa avantaj), 6 hücum faulü. Faul olursa kart zarı yalnızca kartı belirler: savunma faulünde 5–6 sarı (penaltıda 6 kırmızı), hücum faulünde 6 sarı. Bazı goller VAR'a gider (kafa, arka direk, dönen top, kaleciyle temas): hakem zarı 1 gelirse gol iptal, 2–6 gol geçerli.
-    Kırmızı kart gören takım sahadaki her atışta −1 ile oynar. İkinci yarıdaki her 2 duraksama (faul, penaltı, kart) maç sonuna 1 dakika uzatma (1 atış) ekler (en fazla 5).</p></details>
+    Kırmızı kart gören takım sahadaki her atışta −1 ile oynar. İkinci yarıdaki her 2 duraksama (faul, penaltı, kart) maç sonuna 1 dakika uzatma (1 atış) ekler (en fazla 5). Uzatma dolduğunda atak sürüyorsa hakem bekler: top rakibe geçince, gol, aut, taç ya da ofsayt olunca son düdük çalar (en fazla 4 dakika daha).</p></details>
     ${Z.POS.map((pos) => `<h2>${Z.POS_TR[pos]} <span class="muted" style="font:17px 'Patrick Hand'">· ${Z.NEED[pos]} alınacak</span></h2>` +
       S.pool.filter((p) => p.pos === pos).map((p) => {
         const sel = S.picks.includes(p), dis = !sel && (count(pos) >= Z.NEED[pos] || p.price > left);
@@ -569,7 +569,7 @@ function match() {
   const V = S.view, d = V ? V.shown : [1, 6];
   app.innerHTML = `<div class="sb"><div class="mk you">${m.names ? esc(m.names[0].slice(0, 10)) : 'SEN'}</div><div class="sc"><span class="you">${m.g[0]}</span>–<span class="cpu">${m.g[1]}</span></div><div class="mk cpu">${m.names ? esc(m.names[1].slice(0, 10)) : 'BİLG.'}</div>
     <button class="homeb ${S.leaveAsk ? 'warn' : ''}" id="homeb" ${S.busy && !S.ask && !S.waitNote && !m.over ? 'disabled' : ''}>${S.leaveAsk ? 'Emin misin? Çık' : '⌂ Ana sayfa'}</button>
-    <div class="clk">${m.over ? 'Maç bitti' : m.tick >= Z.TICKS ? `UZATMA · ${Z.minute(m.tick)} (+${m.extra} dk)` : `${half} · ${Z.minute(m.tick)}`}</div></div>
+    <div class="clk">${m.over ? 'Maç bitti' : m.tick >= Z.TICKS ? `UZATMA · ${Z.minute(m.tick)} (+${m.extra} dk)${m.waitEnd ? ' · son atak' : ''}` : `${half} · ${Z.minute(m.tick)}`}</div></div>
     ${pitch(m)}
     ${prompt(m)}
     ${chart(m)}

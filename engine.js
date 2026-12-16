@@ -520,9 +520,13 @@
     m.shooter = shooter;
     m.shotFrom = m.z === 4 ? shotSpot(o) : null;
     say(m, text, cls);
-    m.pending = null; endCheck(m);
+    const live = m.pos === me && !/taça çıktı/i.test(r.title); // top aynı takımda ve oyunda: atak sürüyor
+    m.pending = null; endCheck(m, live);
   }
-  function endCheck(m) {
+  // Son düdük: uzatma dolunca hakem atağın bitmesini bekler. Top rakibe geçince, gol, aut, taç ya da ofsayt olunca
+  //  maç biter. Penaltı, frikik, korner ve şut pozisyonu sonuna kadar oynanır. En fazla 4 atış (dakika) daha beklenir.
+  const LAST_PLAY = 4;
+  function endCheck(m, live) {
     if (m.tick === TICKS / 2) {
       m.stop = 0; // uzatma ikinci yarıdaki duraksamalara göre
       m.pos = 1 - m.kick; m.z = 2; m.bonus = 0; m.shooter = null; m.pen = false; m.last = [null, null];
@@ -532,7 +536,14 @@
       m.extra = Math.min(5, Math.ceil((m.stop || 0) / 2)); // faul, penaltı, kart: her 2 duraksama için +1 atış
       if (m.extra) say(m, `90 dakika doldu. Uzatma: +${m.extra} dakika (${m.stop} duraksama)`, 'half');
     }
-    if (m.tick >= TICKS + (m.extra || 0)) { m.over = true; say(m, `Maç bitti: ${m.g[0]}–${m.g[1]}`, 'half'); }
+    const end = TICKS + (m.extra || 0);
+    if (m.tick >= end) {
+      if (live && m.tick < end + LAST_PLAY) {
+        if (!m.waitEnd) { m.waitEnd = true; say(m, 'Süre doldu ama atak sürüyor, hakem bu pozisyonun bitmesini bekliyor.', 'half'); }
+        return;
+      }
+      m.over = true; say(m, `Son düdük! Maç bitti: ${m.g[0]}–${m.g[1]}`, 'half');
+    }
   }
 
   // Maç saati: 50 atış 90 dakikaya yayılır (her yarı 25 atış = 45 dakika, atış başına yaklaşık 2 dakika).
