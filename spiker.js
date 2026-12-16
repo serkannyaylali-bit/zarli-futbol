@@ -457,7 +457,34 @@
     y_kafaci: ['Kafa vuruşunu yapacak!', 'Havada rakipsiz!', 'Hava toplarında çok iyi!'],
   };
   const HYPE = new Set(['gol', 'gol_esitlik', 'gol_one_gecti', 'gol_gec', 'direk', 'kirmizi', 'penalti_kazandi', 'kayip_tehlike', 'y_refleks', 'sut_an']);
+  // Futbolcu isimleri: spiker golde, şutta ve kurtarışta ismi söyler (ses/isim_<ad>_01.mp3). Kaydı olmayan isim (ör. senin değiştirdiğin) söylenmez.
+  const ISIMLER = [
+    'Abdülkerim Bardakcı', 'Achraf Hakimi', 'Ahmed Kutucu', 'Ahmetcan Kaplan', 'Alisson', 'Alpay Özalan',
+    'Altay Bayındır', 'Antonio Rüdiger', 'Arda Güler', 'Arda Turan', 'Bafétimbi Gomis', 'Barış Alper Yılmaz',
+    'Berkan Kutlu', 'Berke Özer', 'Burak Yılmaz', 'Bülent Korkmaz', 'Caner Erkin', 'Cengiz Ünder',
+    'Cenk Tosun', 'Ciro Immobile', 'Çağlar Söyüncü', 'Davinson Sánchez', 'Doğan Alemdar', 'Dominik Livaković',
+    'Dušan Tadić', 'Edin Džeko', 'Efecan Karaca', 'Emre Aşık', 'Emre Belözoğlu', 'Enes Ünal',
+    'Engin İpekoğlu', 'Erce Kardeşler', 'Eren Elmalı', 'Erling Haaland', 'Ersin Destanoğlu', 'Ertuğrul Taşkıran',
+    'Fatih Akyel', 'Ferdi Kadıoğlu', 'Fernando Muslera', 'Florian Wirtz', 'Fred', 'Gianluigi Donnarumma',
+    'Gökdeniz Karadeniz', 'Gökhan Gönül', 'Gökhan İnler', 'Günay Güvenç', 'Hakan Balta', 'Hakan Çalhanoğlu',
+    'Halil Dervişoğlu', 'Hami Mandıralı', 'Harry Kane', 'Hasan Ali Kaldırım', 'Hasan Şaş', 'Hayrettin Demirbaş',
+    'İrfan Can Kahveci', 'İsmail Yüksek', 'Jan Oblak', 'Jude Bellingham', 'Kaan Ayhan', 'Kenan Yıldız',
+    'Kerem Aktürkoğlu', 'Kevin De Bruyne', 'Kylian Mbappé', 'Lamine Yamal', 'Lautaro Martínez', 'Lucas Torreira',
+    'Mahmut Tekdemir', 'Marc-André ter Stegen', 'Mauro Icardi', 'Mehmet Topal', 'Merih Demiral', 'Mert Günok',
+    'Mert Müldür', 'Metin Oktay', 'Mike Maignan', 'Milan Škriniar', 'Mohamed Salah', 'Muhammed Şengezer',
+    'Mustafa Pektemek', 'Nihat Kahveci', 'Ogün Temizkanoğlu', 'Oğuzhan Özyakup', 'Okan Buruk', 'Okan Kocuk',
+    'Okan Yılmaz', 'Onur Bulut', 'Onur Recep Kıvrak', 'Orkun Kökçü', 'Ozan Kabak', 'Ömer Bayram',
+    'Ömer Çatkıç', 'Pedri', 'Rıdvan Yılmaz', 'Rodri', 'Rúben Dias', 'Rüştü Reçber',
+    'Salih Özcan', 'Samet Akaydin', 'Sebastian Szymański', 'Selçuk İnan', 'Semih Kılıçsoy', 'Semih Şentürk',
+    'Serdar Aziz', 'Sergen Yalçın', 'Servet Çetin', 'Tanju Çolak', 'Tayfur Havutçu', 'Thibaut Courtois',
+    'Tugay Kerimoğlu', 'Uğurcan Çakır', 'Umut Bozok', 'Umut Bulut', 'Umut Nayir', 'Ümit Davala',
+    'Vedat Muriqi', 'Victor Osimhen', 'Vinícius Júnior', 'Virgil van Dijk', 'Volkan Babacan', 'Volkan Demirel',
+    'William Saliba', 'Yıldıray Baştürk', 'Yusuf Yazıcı', 'Zeki Çelik',
+  ];
+  const TR = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
+  const isimKey = (n) => 'isim_' + n.toLocaleLowerCase('tr').normalize('NFC').replace(/[çğıöşüâîû]/g, (c) => TR[c]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  ISIMLER.forEach((n) => (L[isimKey(n)] = [n + '!']));
   const lines = {};
   Object.keys(L).forEach((k) => (lines[k] = L[k].map((t, i) => ({ id: k + '_' + String(i + 1).padStart(2, '0'), t }))));
-  window.SPIKER = { lines, HYPE };
+  window.SPIKER = { lines, HYPE, isimKey };
 })();

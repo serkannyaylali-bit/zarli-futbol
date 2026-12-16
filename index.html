@@ -219,6 +219,7 @@ function pickLine(key) { // aynı cümle, o olayın bütün cümleleri bitmeden 
   return { ...bag[key].pop(), hype: SP.HYPE.has(key) };
 }
 const linesFor = (keys) => keys.filter(Boolean).map(pickLine).filter(Boolean);
+const nameLine = (p) => { const k = p && SP.isimKey && SP.isimKey(p.name), l = k && SP.lines[k] && SP.lines[k][0]; return l && AUDIO.has(l.id) ? { ...l, hype: false } : null; }; // kaydı olan isimler
 // Ses kanalı: tek bir AudioContext. İlk dokunuşta açılır; sonra telefonlarda da (iOS dahil) dokunuş beklemeden çalar.
 const ctx = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume().catch(() => {}); } catch (e) { AC = null; } return AC; };
 ['pointerdown', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, () => {
@@ -765,7 +766,7 @@ async function throwDice() {
   if (pref.spk && !spIdle()) { S.spkWait = true; match(); await waitSpk(); S.spkWait = false; if (S.m !== m) return; } // spiker cümlesini bitirsin
   const [c, mk] = pair(m); S.sel = null; S.selMk = null;
   const z0 = m.z, pen0 = m.pen, you = m.pos === 0, cor0 = !!m.corner;
-  sayKeys(openKeys(m));
+  sayKeys(openKeys(m)); if (m.z === 4) { const nl = nameLine(c); if (nl) voice([nl]); } // şutu çekecek oyuncunun adı
   let dirs = null;
   if (m.z === 4 && m.pen) {
     dirs = await penDirs(m); if (S.m !== m) return;
@@ -813,7 +814,8 @@ async function throwDice() {
   S.view.after = [...rollT.split(' · ').filter((s) => /kart|kullanacak|Kafacı|Hızlı çıkış/.test(s) && !/^Hakem zarı/.test(s)), ...added.slice(0, -1).reverse().map((l) => l.t)].join(' · ');
   const g = m.g.slice(), before = g.slice(); before[you ? 0 : 1] -= r.out.k === 'GOL' ? 1 : 0;
   const prev = S.prevRoll; S.counter = !!prev && prev.att !== (you ? 0 : 1) && ['L', 'TUT', 'TUTH'].includes(prev.k); S.prevRoll = { att: you ? 0 : 1, k: r.out.k }; // top yeni kazanıldıysa kontra
-  const spk = linesFor(resultKeys(r, z0, m, you ? 0 : 1, before, S.view.after)); S.view.spk = spk.map((l) => l.t).join(' ');
+  const spk = linesFor(resultKeys(r, z0, m, you ? 0 : 1, before, S.view.after));
+  { const who = r.out.k === 'GOL' ? c : z0 === 4 && ['TUT', 'TUTH'].includes(r.out.k) ? mk : null, nl = nameLine(who); if (nl) spk.splice(Math.min(1, spk.length), 0, nl); } // golcünün ya da kurtaran kalecinin adı S.view.spk = spk.map((l) => l.t).join(' ');
   m.g[you ? 0 : 1] -= r.out.k === 'GOL' ? 1 : 0; // skor gol anına kadar eski kalsın
   const saved = { pos: m.pos, z: m.z, tick: m.tick, over: m.over };
   Object.assign(m, { pos: you ? 0 : 1, z: z0, tick: saved.tick - 1, over: false }); match();
