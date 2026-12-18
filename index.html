@@ -448,7 +448,7 @@ function explain(V) {
     L: 'top rakibe geçti', SHOT: 'sıradaki zar şut zarı', USHOT: 'sıradaki zar uzaktan şut', FK: 'frikik', PEN: 'penaltı', KOR: 'korner', GOL: 'gol!',
     TUT: 'kaleci tuttu, top rakipte', TUTH: 'kaleci tuttu ve hızlı oyun başlattı', AUT: 'top auta çıktı, top rakipte', DIREK: 'direk! top hücumda kaldı' }[o.k] || Z.outText(o);
   const t = V.tac, cats = r.corner ? Z.CORNER.cats : Z.ZONES[V.z].cats;
-  const first = t && t.reds.length > 1 ? `Kırmızı zarlar ${t.reds.join(' ve ')} geldi (${t.reds.map((v) => cats[v - 1]).join(' / ')}), ${whoTxt(t.who)} <b>${esc(r.cat)}</b> seçti.`
+  const first = t && t.reds.length > 1 && !r.corner ? `Kırmızı zarlar ${t.reds.join(' ve ')} geldi (${t.reds.map((v) => actName(V.z, v)).join(' / ')}). Seçim (${whoTxt(t.who)}): <b>${esc(actName(V.z, r.dice[0]))}</b>.`
     : `${esc(cap(zn))} bölgesinde kırmızı zar olayın türünü seçti: <b>${esc(r.cat)}</b>.`;
   return `<div class="why"><span class="mini red">${r.dice[0]}</span> ${first}
     <span class="mini">${r.dice[1]}</span> Beyaz zar satırı seçti: <b>${esc(r.title)}</b>. ${esc(why)} <b>Sonuç (${esc(whoTxt(V.att))}):</b> ${esc(next)}.${esc(nb)}</div>`;
@@ -469,7 +469,8 @@ function story(m) {
 
 // ---------- Saha: üstten görünüm, sen soldan sağa hücum ediyorsun
 const BASE = { GK: [[4, 50]], DEF: [[20, 30], [20, 70]], MID: [[40, 35], [40, 65]], FWD: [[58, 32], [58, 68]] };
-const toX = (t, x) => (t === 0 ? x : 100 - x), Y = (y) => y * 0.64, fromY = (y) => y / 0.64;
+const sd = (t) => (S.m && S.m.tick >= Z.TICKS / 2 ? 1 - t : t); // ikinci yarıda takımlar yer değiştirir: 0 = soldan sağa hücum
+const toX = (t, x) => (sd(t) === 0 ? x : 100 - x), Y = (y) => y * 0.64, fromY = (y) => y / 0.64;
 function layout(m) {
   const L = {};
   for (const t of [0, 1]) {
@@ -480,7 +481,7 @@ function layout(m) {
     }
   }
   if (!m.over) {
-    const [c, mk] = pair(m), a = m.pos, dir = a === 0 ? 1 : -1;
+    const [c, mk] = pair(m), a = m.pos, dir = sd(a) === 0 ? 1 : -1;
     if (m.z === 4) {
       const fk = m.shotFrom && m.shotFrom.kind === 'frikik' && S.fkSpot ? { x: Math.max(45, Math.min(84, S.fkSpot[0])), y: Math.max(6, Math.min(94, S.fkSpot[1])) } : null; // frikik faulün olduğu yerden (ceza sahası dışı)
       const f = fk || m.shotFrom || { x: m.pen ? 88.5 : 84, y: 50 }; L[c.id] = [toX(a, f.x), Y(f.y)]; L[mk.id] = [toX(1 - a, 3), Y(50 + (f.y - 50) * 0.15)]; }
@@ -502,8 +503,9 @@ function layout(m) {
   const cl = (v, a, b) => Math.max(a, Math.min(b, v)), [bx, by] = L.ball;
   L.ref = [cl(bx + (bx < 50 ? 7 : -7), 3, 97), cl(by + (by < 32 ? 9 : -9), 4, 60)];
   const xs = (t) => m.teams[t].filter((p) => p.pos !== 'GK' && !m.off[p.id] && L[p.id]).map((p) => L[p.id][0]);
-  L.lin1 = [cl(Math.max(...xs(1), 50), 50, 97), -1.2];
-  L.lin2 = [cl(Math.min(...xs(0), 50), 3, 50), 65.2];
+  const right = sd(0) === 1 ? 0 : 1; // sağ kaleyi savunan takım
+  L.lin1 = [cl(Math.max(...xs(right), 50), 50, 97), -1.2];
+  L.lin2 = [cl(Math.min(...xs(1 - right), 50), 3, 50), 65.2];
   return L;
 }
 function pitch(m) {
@@ -554,7 +556,7 @@ async function cornerCrowd(m, r, c, mk, P) {
   const T = { 'Ön direk': [95, near], 'Arka direk': [94, far], 'Penaltı noktası': [88.5, 50], 'Kısa korner': [95, top ? 8 : 92], 'Kaleci': [96.5, 50], 'Kargaşa': [91, 50] }[r.cat] || [90, 50];
   const G = r.cat === 'Kısa korner' ? [89, 50] : T;
   const box = (x, y) => [Math.min(98, Math.max(80, x)), Math.min(80, Math.max(20, y))];
-  const att = m.teams[a].filter((p) => p.pos !== 'GK' && p !== c && !m.off[p.id] && S.pos[p.id] && Math.abs((a === 0 ? S.pos[p.id][0] : 100 - S.pos[p.id][0]) - 100.5) > 1);
+  const att = m.teams[a].filter((p) => p.pos !== 'GK' && p !== c && !m.off[p.id] && S.pos[p.id] && Math.abs(fromXa(a, S.pos[p.id][0]) - 100.5) > 1);
   const def = m.teams[1 - a].filter((p) => p.pos !== 'GK' && !m.off[p.id]);
   const ring = [[-3, -5], [-4, 5], [-7, 0], [-2, 9], [-6, -9], [-9, 6]], mv = { [c.id]: P(...box(T[0], T[1])) };
   const box2 = (x, y) => (r.cat === 'Kısa korner' ? [Math.min(98, Math.max(80, x)), Math.min(95, Math.max(5, y))] : box(x, y));
@@ -566,9 +568,9 @@ async function cornerCrowd(m, r, c, mk, P) {
   await tween(mv, calm ? 0 : 480);
 }
 async function playScene(m, r, c, mk, z, after) {
-  const a = m.pos, dir = a === 0 ? 1 : -1, P = (x, y) => [toX(a, x), Y(y)], corner = !!(S.fromCorner && r.corner);
+  const a = m.pos, dir = sd(a) === 0 ? 1 : -1, P = (x, y) => [toX(a, x), Y(y)], corner = !!(S.fromCorner && r.corner);
   if (corner) await cornerCrowd(m, r, c, mk, P);
-  const cur = S.pos[c.id], cx = a === 0 ? cur[0] : 100 - cur[0], cy = fromY(cur[1]), side = cy < 50 ? 1 : -1;
+  const cur = S.pos[c.id], cx = fromXa(a, cur[0]), cy = fromY(cur[1]), side = cy < 50 ? 1 : -1;
   const mate = m.teams[a].find((p) => p.pos === c.pos && p !== c && !m.off[p.id]);
   const fwd = m.teams[a].filter((p) => p.pos === 'FWD' && !m.off[p.id]).sort((x, y) => y.star - x.star)[0] || c;
   const gk = Z.gk(m, 1 - a), ogk = Z.gk(m, a), o = r.out;
@@ -587,7 +589,7 @@ async function playScene(m, r, c, mk, z, after) {
   if (offRun) { // ofsayt şüphesi: savunma tek çizgide, pası alan forvet o çizginin hemen yanında (yan hakem de çizgide)
     const defs = m.teams[1 - a].filter((p) => p.pos !== 'GK' && !m.off[p.id] && S.pos[p.id]);
     const lineX = Math.max(52, Math.min(84, Math.max(...defs.map((p) => fromXa(a, S.pos[p.id][0])))));
-    const rc = fwd !== c ? fwd : mate || c, ry = Math.max(12, Math.min(88, fromY(S.pos[rc.id][1]))), t = [lineX + (Math.random() * 2.4 - 1.2), ry], lin = a === 0 ? 'lin1' : 'lin2', mv = {};
+    const rc = fwd !== c ? fwd : mate || c, ry = Math.max(12, Math.min(88, fromY(S.pos[rc.id][1]))), t = [lineX + (Math.random() * 2.4 - 1.2), ry], lin = sd(a) === 0 ? 'lin1' : 'lin2', mv = {};
     defs.filter((p) => p.pos === 'DEF').forEach((p) => (mv[p.id] = [toX(a, lineX), S.pos[p.id][1]]));
     m.teams[a].filter((p) => p.pos === 'MID' && p !== c && !m.off[p.id] && S.pos[p.id]).forEach((p) => (mv[p.id] = P(Math.max(fromXa(a, S.pos[p.id][0]), lineX - 16), fromY(S.pos[p.id][1]))));
     mv[rc.id] = P(...t); if (S.pos[lin]) mv[lin] = [toX(a, lineX), S.pos[lin][1]];
@@ -605,7 +607,7 @@ async function playScene(m, r, c, mk, z, after) {
   else if (kind === 'box') { const t = [90, 50 + (Math.random() * 16 - 8)]; await tween({ [c.id]: P(...t), ball: P(t[0] + 1.2, t[1]), [mk.id]: P(t[0] + 1.6, t[1] + 1.8) }, 520); hx = t[0]; hy = t[1]; if (/faul|temas|düşür|çekildi/i.test(r.title)) await flash('TEMAS!', 'warn', 500); }
   else if (kind === 'header') { await tween({ [c.id]: P(cx + 2.5, cy), ball: P(cx + 4, cy) }, 300); hx = cx + 4; } // kafa: top gelmiş, oyuncu öne atılıp vurur (kanada gidip geri dönmez)
   else if (kind === 'oneone') { await tween({ [c.id]: P(90, cy), ball: P(92, cy), [gk.id]: P(94, 50) }, 450); }
-  const py = (d) => 50 + (a === 0 ? 1 : -1) * ({ sol: -4, orta: 0, sag: 4 }[d] || 0); // atanın solu, hücum yönüne göre
+  const py = (d) => 50 + (sd(a) === 0 ? 1 : -1) * ({ sol: -4, orta: 0, sag: 4 }[d] || 0); // atanın solu, hücum yönüne göre
   const gx = (x) => [toX(a, x)], gy = r.dirs ? py(r.dirs.a) : 50 + (Math.random() * 8 - 4), kd = r.dirs ? { [gk.id]: P(96, py(r.dirs.k)) } : null;
   if (/Ofsayt!?$/.test(r.title) || r.title === 'Ofsayt' || r.title === 'Ara pası ofsayta takıldı') { whistle('kisa'); await flash('OFSAYT', 'warn', 600); }
   switch (o.k) {
@@ -636,7 +638,7 @@ async function playScene(m, r, c, mk, z, after) {
   S.fkSpot = o.k === 'FK' ? [fromXa(a, S.pos.ball[0]), fromY(S.pos.ball[1])] : null; // frikik buradan kullanılacak
   void gx;
 }
-const fromXa = (a, X) => (a === 0 ? X : 100 - X);
+const fromXa = (a, X) => (sd(a) === 0 ? X : 100 - X);
 
 // Şans çizelgesi: 36 kutu, senin açından yeşil (iyi), gri (nötr; sarı yalnızca hakem zarı), kırmızı (kötü)
 function cls36(r, z, mineAtt) {
@@ -845,11 +847,19 @@ function rowStat(m, c, mk, red) {
   const pc = (n) => Math.round((n / 6) * 100);
   return z === 4 ? { a: `%${pc(gol)} gol`, b: `%${pc(k.b)} kaleci ya da aut` } : { a: `%${pc(k.g)} ilerleme`, b: `%${pc(k.b)} top kaybı` };
 }
+// Kartlarda defterdeki satır adı yerine oyuncunun yapacağı hamle yazar ("Olay" gibi durum adları seçim değildir)
+const ACT = {
+  1: ['Uzun top at', 'Baskıya rağmen geriden çık', 'Topu sür', 'Kaleciyle oyunu kur', 'İkili mücadeleye gir', 'Kısa pasla çık'],
+  2: ['Kısa pas', 'Çalım at', 'Topu gövdeyle koru', 'Ara pası at', 'Kanada aç', 'Presin üstüne git'],
+  3: ['Ceza sahasına dal', 'Çalım at', 'Orta yap', 'Defans arkasına koş', 'Paslaş', 'Uzaktan dene'],
+  4: ['Plase vur', 'Sert vur', 'Kafayla vur', 'Kaleciye karşı git', 'Topu kalabalığa sok', 'Kaleciyi zorla'],
+};
+const actName = (z, red) => (ACT[z] && ACT[z][red - 1]) || Z.ZONES[z].cats[red - 1];
 function tacCards(m, c, mk, reds) {
   const cats = Z.ZONES[m.z].cats;
   return reds.map((r) => { const st = rowStat(m, c, mk, r);
-    return { id: 'r' + r, label: `${cats[r - 1]}: ${st.a}, ${st.b}`,
-      html: `<span class="tc"><span class="mini red">${r}</span><b>${esc(cats[r - 1])}</b><span class="tcs"><span class="g">${esc(st.a)}</span> · <span class="b">${esc(st.b)}</span></span></span>` }; });
+    return { id: 'r' + r, label: `${actName(m.z, r)}: ${st.a}, ${st.b}`,
+      html: `<span class="tc"><span class="mini red">${r}</span><b>${esc(actName(m.z, r))}</b><span class="tcs"><span class="g">${esc(st.a)}</span> · <span class="b">${esc(st.b)}</span> <span class="muted">· defterde ${r}. satır: ${esc(cats[r - 1])}</span></span></span>` }; });
 }
 const humanAtt = (m) => (online() ? m.pos === ME() : duo() || m.pos === 0);
 async function chooseRed(m, c, mk) { // dönüş: seçilen kırmızı zar (0 = taktik yok)
@@ -914,7 +924,7 @@ async function throwDice() {
       const kind = ref.kind, step = ref.need;
       ref = Z.judge(m, v);
       if (step === 'yd' && ref) { const w = { ofsayt: 'kisa', faul: 'kisa', penalti: 'uzun', hucum_faulu: 'kisa', var_iptal: 'kisa', var_gol: 'gol' }[ref.call]; if (w) whistle(w); } // avantajda düdük yok
-      if (ref && ref.call === 'ofsayt') S.flag = m.pos === 0 ? 'lin1' : 'lin2';
+      if (ref && ref.call === 'ofsayt') S.flag = sd(m.pos) === 0 ? 'lin1' : 'lin2';
       S.refNote = { t: refSays(step, kind, v, ref), big: true }; match();
       if (step === 'yd') sayKeys([{ ofsayt: 'ofsayt', faul: 'faul_hakem', avantaj: 'avantaj', penalti: 'penalti_kazandi', hucum_faulu: 'hucum_faulu', var_gol: 'var_gol', var_iptal: 'var_iptal' }[ref && ref.call] || (kind === 'ofsayt' ? 'ofsayt_degil' : null)], true);
       else if (ref && ref.card) sayKeys([ref.card === 'KIRMIZI' ? 'kirmizi' : 'sari'], true);

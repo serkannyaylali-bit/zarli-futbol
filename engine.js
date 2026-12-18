@@ -606,7 +606,8 @@
   function minute(tick) {
     const H = TICKS / 2;
     if (tick >= TICKS) return `90+${tick - TICKS + 1}'`;
-    return `${tick < H ? Math.round((tick + 1) * 45 / H) : 45 + Math.round((tick - H + 1) * 45 / H)}'`;
+    const t = tick < H ? tick : tick - H; // her yarının ilk atışı 1' / 46', son atışı 45' / 90'
+    return `${(tick < H ? 1 : 46) + Math.round(t * 44 / (H - 1))}'`;
   }
   // Olasılık önizlemesi (yeteneksiz, 36 senaryo üzerinden)
   function preview(m, c, mk) {
