@@ -45,15 +45,15 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .die.offer.dim{opacity:.35}
 #d0:has(.offer){display:flex}
 .tc{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;text-align:left}
-.tc .mini{grid-row:span 2;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;background:#d63b30;border:1.5px solid #8a1d16;color:#fff;font:17px 'Permanent Marker',cursive}
-.tc .tcs{font-size:15px}.tc .g{color:#1d7a3a}.tc .b{color:#b0302a}
+.tc .mini{grid-row:span 2;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;background:#d63b30;border:1.5px solid #8a1d16;color:#fff;font:700 16px system-ui,sans-serif}
+.tc .tcs{font-size:15px}.tc .g{color:var(--green)}.tc .b{color:light-dark(#b0302a,#ff8f86)}
 .intro{position:fixed;inset:0;background:rgba(20,30,60,.55);z-index:50;display:grid;place-items:center;padding:18px}
-.intro .ib{background:var(--paper,#fffdf6);border:2px solid #1f3b8a;border-radius:14px;max-width:360px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.intro .ib{background:var(--paper);color:var(--pen);border:2px solid var(--ink);border-radius:14px;max-width:360px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .intro h2{margin:4px 0 8px}.intro p{font-size:18px;line-height:1.45;margin:0 0 14px}
-.tip{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:8px 0;padding:8px 10px;background:#fff6c9;border:1.5px dashed #b79400;border-radius:10px;font-size:16px;line-height:1.35}
+.tip{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:8px 0;padding:8px 10px;background:light-dark(#fff6c9,#3a3417);color:var(--pen);border:1.5px dashed light-dark(#b79400,#c9a92e);border-radius:10px;font-size:16px;line-height:1.35}
 .tip .btn{flex:none;padding:4px 10px;font-size:15px}
-.why{margin:8px 0 2px;padding:8px 10px;border-left:3px solid var(--blue,#1f4fbf);background:rgba(31,79,191,.06);border-radius:0 8px 8px 0;font-size:17px;line-height:1.4}
-.why .mini{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;background:#fff;border:1.5px solid #333;font:700 13px system-ui,sans-serif;vertical-align:-3px}
+.why{margin:8px 0 2px;padding:8px 10px;border-left:3px solid var(--ink);background:light-dark(rgba(31,79,191,.06),rgba(185,204,255,.09));color:var(--pen);border-radius:0 8px 8px 0;font-size:17px;line-height:1.4}
+.why .mini{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;background:#fff;color:#222;border:1.5px solid #333;font:700 13px system-ui,sans-serif;vertical-align:-3px}
 .why .mini.red{background:#d63b30;border-color:#8a1d16;color:#fff}
 .ref .mini{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:5px;background:#ffd84a;border:1.5px solid #8a6d00;font:16px 'Permanent Marker',cursive;color:#3a2e00;flex:none}
 .st b{font:22px 'Permanent Marker',cursive;color:var(--ink);letter-spacing:0}
@@ -172,6 +172,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pref = (() => { try { return JSON.parse(localStorage.getItem('zf-pref')) || {}; } catch (e) { return {}; } })();
 const savePref = () => { try { localStorage.setItem('zf-pref', JSON.stringify(pref)); } catch (e) {} };
+const THEMES = { auto: 'Tema: telefona göre', light: 'Tema: açık', dark: 'Tema: koyu' };
+const applyTheme = () => { if (pref.theme === 'light' || pref.theme === 'dark') document.documentElement.dataset.theme = pref.theme; else delete document.documentElement.dataset.theme; };
+applyTheme();
 if (pref.sound === undefined) pref.sound = true;
 if (pref.spk === undefined) pref.spk = true;
 const duo = () => S.mode === 'duo' || S.mode === 'online'; // online da iki insanın maçı: isimler ve kararlar aynı yoldan
@@ -746,7 +749,7 @@ function match() {
     ${S.ask ? `<div class="opts ${S.ask.yel ? 'refask' : ''}"><div class="line">${S.ask.title ? `<b>${esc(S.ask.title)}</b>${S.ask.sub ? `<br><span class="muted">${esc(S.ask.sub)}</span>` : ''}` : `${S.ask.who ? `<b>${esc(S.ask.who)}</b>, y` : 'Y'}etenek kullanmak ister misin?`}</div>${S.ask.opts.map((o) => `<button class="opt ${S.ask.yel ? 'yelb' : ''}" data-o="${o.id}">${o.html || esc(o.label)}</button>`).join('')}${S.ask.yel || S.ask.must ? '' : '<button class="opt no" data-o="">Kullanma</button>'}</div>` : ''}
     ${m.over ? endBox(m) + durTxt(m) : ''}
     ${story(m)}
-    <div class="set">${duo() ? '' : `<label><input type="checkbox" id="auto" ${pref.auto ? 'checked' : ''}> Rakip kendi zarını atsın</label>`}<label><input type="checkbox" id="snd" ${pref.sound ? 'checked' : ''}> Zar ve düdük sesi</label><label><input type="checkbox" id="why" ${pref.why !== false ? 'checked' : ''}> Zar açıklaması</label><label><input type="checkbox" id="tac" ${pref.tac !== false ? 'checked' : ''}> Taktiği ben seçeyim</label><label><input type="checkbox" id="spk" ${pref.spk ? 'checked' : ''}> Spiker${AUDIO.size ? ' (kayıtlı ses)' : TTS && !VOICE ? ' (Türkçe ses bulunamadı)' : ''}</label></div>
+    <div class="set">${duo() ? '' : `<label><input type="checkbox" id="auto" ${pref.auto ? 'checked' : ''}> Rakip kendi zarını atsın</label>`}<label><input type="checkbox" id="snd" ${pref.sound ? 'checked' : ''}> Zar ve düdük sesi</label><label><input type="checkbox" id="why" ${pref.why !== false ? 'checked' : ''}> Zar açıklaması</label><label><input type="checkbox" id="tac" ${pref.tac !== false ? 'checked' : ''}> Taktiği ben seçeyim</label><button class="btn ghost" id="theme" style="font-size:16px;padding:4px 12px">${THEMES[pref.theme] || THEMES.auto}</button><label><input type="checkbox" id="spk" ${pref.spk ? 'checked' : ''}> Spiker${AUDIO.size ? ' (kayıtlı ses)' : TTS && !VOICE ? ' (Türkçe ses bulunamadı)' : ''}</label></div>
     <details><summary>Maç defteri</summary><ul class="log">${m.log.slice(0, 60).map((l) => `<li class="${l.cls || ''}">${l.cls === 'half' || !l.tick ? '' : `<b>${Z.minute(l.tick - 1)}</b> `}${esc(l.t)}</li>`).join('')}</ul></details>
     <details id="kad" ${S.kadOpen ? 'open' : ''}><summary>Kadrolar · isimleri değiştirmek için dokun</summary><div class="roster">${duo() ? roster(m, 0, tn(0) + ' (mavi)', 'you') + roster(m, 1, tn(1) + ' (kırmızı)', 'cpu') : roster(m, 0, 'Sen (mavi)', 'you') + roster(m, 1, 'Bilgisayar (kırmızı) · ' + esc(S.ai.name), 'cpu')}</div></details>`;
   const go = app.querySelector('#go'); if (go) go.onclick = pressRoll;
@@ -769,6 +772,7 @@ function match() {
   app.querySelector('#snd').onchange = (e) => { pref.sound = e.target.checked; savePref(); };
   app.querySelector('#why').onchange = (e) => { pref.why = e.target.checked; savePref(); match(); };
   app.querySelector('#tac').onchange = (e) => { pref.tac = e.target.checked; savePref(); match(); autoNext(); };
+  app.querySelector('#theme').onclick = () => { pref.theme = { auto: 'light', light: 'dark', dark: 'auto' }[pref.theme || 'auto']; savePref(); applyTheme(); match(); };
   app.querySelector('#spk').onchange = (e) => { pref.spk = e.target.checked; savePref(); if (!pref.spk) hush(); };
   const ag = app.querySelector('#again'); if (ag) ag.onclick = () => (online() ? netAgain() : start(true));
   const th = app.querySelector('#tohub'); if (th) th.onclick = () => { finishWeek(); hub(); };
@@ -870,7 +874,7 @@ async function chooseRed(m, c, mk) { // dönüş: seçilen kırmızı zar (0 = t
 async function throwDice() {
   const m = S.m;
   if (!m || S.busy || S.ask || m.over) return;
-  S.busy = true;
+  S.busy = true; if (S.tip && S.tip.k !== 'sut' && S.tip.k !== 'korner' && S.tip.k !== 'penalti') S.tip = null; // ipucu bir sonraki zara kadar kalır
   if (pref.spk && !spIdle()) { S.spkWait = true; match(); await waitSpk(); S.spkWait = false; if (S.m !== m) return; } // spiker cümlesini bitirsin
   const [c, mk] = pair(m); S.sel = null; S.selMk = null;
   const z0 = m.z, pen0 = m.pen, you = m.pos === 0, cor0 = !!m.corner;
