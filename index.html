@@ -40,6 +40,21 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .pl:disabled{opacity:.4}
 .st{color:#e0a000;letter-spacing:-1px;white-space:nowrap;font-size:12px;line-height:1.05;display:grid;align-content:center}
 .ref{display:flex;gap:6px;align-items:center;margin:6px 0;font-size:17px}.ref.calm{opacity:.6;font-size:15px}
+.die.sm{width:50px;height:50px;padding:7px;border-radius:10px}
+.die.offer+.die.offer{margin-left:6px}
+.die.offer.dim{opacity:.35}
+#d0:has(.offer){display:flex}
+.tc{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;text-align:left}
+.tc .mini{grid-row:span 2;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;background:#d63b30;border:1.5px solid #8a1d16;color:#fff;font:17px 'Permanent Marker',cursive}
+.tc .tcs{font-size:15px}.tc .g{color:#1d7a3a}.tc .b{color:#b0302a}
+.intro{position:fixed;inset:0;background:rgba(20,30,60,.55);z-index:50;display:grid;place-items:center;padding:18px}
+.intro .ib{background:var(--paper,#fffdf6);border:2px solid #1f3b8a;border-radius:14px;max-width:360px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.intro h2{margin:4px 0 8px}.intro p{font-size:18px;line-height:1.45;margin:0 0 14px}
+.tip{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:8px 0;padding:8px 10px;background:#fff6c9;border:1.5px dashed #b79400;border-radius:10px;font-size:16px;line-height:1.35}
+.tip .btn{flex:none;padding:4px 10px;font-size:15px}
+.why{margin:8px 0 2px;padding:8px 10px;border-left:3px solid var(--blue,#1f4fbf);background:rgba(31,79,191,.06);border-radius:0 8px 8px 0;font-size:17px;line-height:1.4}
+.why .mini{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;background:#fff;border:1.5px solid #333;font:700 13px system-ui,sans-serif;vertical-align:-3px}
+.why .mini.red{background:#d63b30;border-color:#8a1d16;color:#fff}
 .ref .mini{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:5px;background:#ffd84a;border:1.5px solid #8a6d00;font:16px 'Permanent Marker',cursive;color:#3a2e00;flex:none}
 .st b{font:22px 'Permanent Marker',cursive;color:var(--ink);letter-spacing:0}
 .nm{color:var(--ink);font-size:20px}
@@ -214,7 +229,8 @@ let AUDIO = new Set(); // ses/manifest.json: kaydı olan cümlelerin id listesi
 if (location.protocol !== 'file:') fetch('ses/manifest.json').then((r) => (r.ok ? r.json() : [])).then((a) => { AUDIO = new Set(a); }).catch(() => {});
 const bag = {};
 function pickLine(key) { // aynı cümle, o olayın bütün cümleleri bitmeden tekrar gelmez
-  const a = SP.lines[key]; if (!a || !a.length) return null;
+  const all = SP.lines[key]; if (!all || !all.length) return null;
+  const rec = AUDIO.size ? all.filter((l) => AUDIO.has(l.id)) : [], a = rec.length ? rec : all; // kaydı olan cümleler önce: tek ses karışmasın
   if (!bag[key] || !bag[key].length) bag[key] = a.slice().sort(() => Math.random() - 0.5);
   return { ...bag[key].pop(), hype: SP.HYPE.has(key) };
 }
@@ -335,9 +351,9 @@ function market() {
     <button class="homel" id="mhome">← Ana sayfa</button>
     <details><summary>Nasıl oynanır?</summary><p>60 milyonla 7 kişilik kadro kur. Liste herkes için aynı, fiyatlar sabit; bilgisayar da bu listeden seçer, aynı futbolcu iki takımda da olabilir.
     İsimler deneme için gerçek futbolcu isimleri.
-    Maçta her şey zarla olur: kırmızı zar olayın türünü (pas, çalım, faul…), beyaz zar nasıl geliştiğini seçer. Defterdeki satırda yazanı oku, sonra bir sonraki zarı at.
+    Maçta her şey zarla olur: kırmızı zar olayın türünü (pas, çalım, faul…), beyaz zar nasıl geliştiğini seçer. Top sendeyken iki kırmızı zar gelir, hangisini oynayacağını sen seçersin; kartta her seçeneğin şansı yazar (penaltı ve kornerde, ya da iki zar aynı gelince seçim yok). İstemezsen ayarlardan "Taktiği ben seçeyim" kutusunu kapat, en iyisi senin yerine seçilir. Defterdeki satırda yazanı oku, sonra bir sonraki zarı at.
     Güç 10 yıldız üzerinden. Satırdaki "fark", topu taşıyanın gücü eksi markaj yapanınki, ikiye bölünür (en fazla ±2), artı bonus. Topu kimin taşıyacağını ve markajı kimin yapacağını oyun seçer: aynı mevkideki oyuncular sırayla oynar (topa en az dokunan çıkar), yani kadrodaki herkes önemli. Her hatta iki takımın güçlü oyuncuları aynı kanatta (sahanın üst tarafı), zayıfları diğer kanatta karşı karşıya gelir: 9★ forvetinin karşısına rakibin güçlü defansı, 5★ forvetinin karşısına zayıf defansı çıkar.
-    Fark gerekenden yarım eksikse beyaz zar çift gelirse yine geçer. Maç 50 atış sürer; saat bunu 90 dakika gibi gösterir (her atış yaklaşık 2 dakika).
+    Fark gerekenden yarım eksikse beyaz zar çift gelirse yine geçer. Maç 40 atış sürer; saat bunu 90 dakika gibi gösterir (her atış yaklaşık 2 dakika).
     Penaltıda atan ve kaleci birbirini görmeden köşe seçer (sol, orta, sağ). Farklı yer seçilirse kırmızı zar 1 gelmedikçe gol. Aynı yer seçilirse kaleci avantajlı: kırmızı zar + güç farkı 4'e ulaşırsa yine gol, yoksa kurtarış.
     Korner kendi zar tablosuyla oynanır: kırmızı zar topun nereye gittiğini (ön direk, arka direk, penaltı noktası, kısa korner, kaleci, kargaşa), beyaz zar ne olduğunu seçer. Topu forvet karşılar, karşısında rakip defans; Kafacı forvet varsa topu o karşılar, Hava hakimi defans varsa onu o karşılar.
     Yetenekler: 5–8★ oyuncunun bir, 9–10★ oyuncunun iki yeteneği var. Her yetenek maçta 2 kez kullanılır (Uçan kaleci 1 kez). Zarlar geldikten sonra yetenek sonucu değiştirecekse sana sorulur; önce saldıran, sonra savunan karar verir.
@@ -381,7 +397,7 @@ function start(same) {
   else if (!same) { S.you = S.picks.map(own); S.ai = Z.aiDraft(Z.makeList()); }
   S.m = Z.newMatch(S.you.map((p) => ({ ...p })), S.ai.players.map((p) => ({ ...p })));
   if (duo()) { S.m.names = S.duoNames.slice(); S.m.log[0].t = `Yazı-tura: topla başlayan ${S.m.names[S.m.pos]}. Maç orta sahadan başlıyor.`; }
-  S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.fkSpot = null; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
+  S.t0 = Date.now(); S.intro = !pref.intro ? 0 : -1; S.tip = null; S.offer = null; S.lastTac = null; S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.fkSpot = null; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
 }
 
 // ---------- Maç ekranı
@@ -412,6 +428,28 @@ function prompt(m) {
 // Hikâye: senaryo + sonuç + spiker; hesaplar "Defterde bak" içinde
 const REF_LABEL = { ofsayt: 'Ofsayt.', devam: 'Devam.', faul: 'Faul, serbest vuruş.', avantaj: 'Faul, avantaj.', penalti: 'Penaltı!', hucum_faulu: 'Hücum faulü.', var_gol: 'VAR: gol geçerli.', var_iptal: 'VAR: gol iptal.' };
 const refBox = (f) => `<div class="ref ${f.call === 'devam' ? 'calm' : ''}"><span class="mini">${f.d}</span>${f.k && f.call !== 'devam' ? `<span class="mini">${f.k}</span>` : ''}<span><b>Hakem</b> · ${REF_LABEL[f.call]}${f.card === 'SARI' ? ' Sarı kart!' : f.card === 'KIRMIZI' ? ' Direkt kırmızı kart!' : ''}</span></div>`;
+// Rehber: "ne oldu?" — zarların ne yaptığını ve sonucun anlamını tek satırda anlatır
+const half = (v) => { const a = Math.abs(v), i = Math.floor(a), h = a % 1 ? '½' : ''; return (v < 0 ? '−' : '+') + (i || !h ? i : '') + h; };
+function whoTxt(t) { return online() ? (t === ME() ? 'sen' : 'rakip') : duo() ? tn(t) : t === 0 ? 'sen' : 'rakip'; }
+function explain(V) {
+  const r = V.r, o = r.out; if (!r || r.dirs) return '';
+  const zn = r.corner ? 'korner' : ZONE[V.z], cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  let why;
+  if (r.chk === '') why = 'Bu satırda şart yok, sonuç direkt geçerli.';
+  else if (typeof r.chk === 'number') {
+    const h = r.g === r.chk - 0.5;
+    why = `Güç farkı ${half(r.g)}, bu satır ${half(r.chk)} istiyor: ${r.pass ? (h ? 'yarım eksikti ama beyaz zar çift geldi, geçti.' : 'yetti.') : (h ? 'yarım eksikti, beyaz zar tek geldi, olmadı.' : 'yetmedi.')}`;
+  } else why = `Şart: ${r.chkTxt} → ${r.pass ? 'tuttu.' : 'tutmadı.'}`;
+  const nb = o.b ? ` Sıradaki zarda ${o.b > 0 ? '+' + o.b + ' avantaj' : '−' + -o.b + ' dezavantaj'}.` : '';
+  const next = { A: o.n === V.z ? 'top yine ' + ZONE[o.n] + ' bölgesinde' : 'top ' + ZONE[o.n] + ' bölgesine taşındı', KAL: 'top aynı bölgede kaldı, aynı takım tekrar atar',
+    L: 'top rakibe geçti', SHOT: 'sıradaki zar şut zarı', USHOT: 'sıradaki zar uzaktan şut', FK: 'frikik', PEN: 'penaltı', KOR: 'korner', GOL: 'gol!',
+    TUT: 'kaleci tuttu, top rakipte', TUTH: 'kaleci tuttu ve hızlı oyun başlattı', AUT: 'top auta çıktı, top rakipte', DIREK: 'direk! top hücumda kaldı' }[o.k] || Z.outText(o);
+  const t = V.tac, cats = r.corner ? Z.CORNER.cats : Z.ZONES[V.z].cats;
+  const first = t && t.reds.length > 1 ? `Kırmızı zarlar ${t.reds.join(' ve ')} geldi (${t.reds.map((v) => cats[v - 1]).join(' / ')}), ${whoTxt(t.who)} <b>${esc(r.cat)}</b> seçti.`
+    : `${esc(cap(zn))} bölgesinde kırmızı zar olayın türünü seçti: <b>${esc(r.cat)}</b>.`;
+  return `<div class="why"><span class="mini red">${r.dice[0]}</span> ${first}
+    <span class="mini">${r.dice[1]}</span> Beyaz zar satırı seçti: <b>${esc(r.title)}</b>. ${esc(why)} <b>Sonuç (${esc(whoTxt(V.att))}):</b> ${esc(next)}.${esc(nb)}</div>`;
+}
 function story(m) {
   const V = S.view;
   if (!V) return `<div class="story"><p class="line">${esc(m.log[0].t)}</p><p class="muted">${online() && m.pos !== ME() ? 'Sıra rakipte, zar atmasını bekle.' : 'Zarlara dokun ya da düğmeye bas.'}</p></div>`;
@@ -421,7 +459,7 @@ function story(m) {
   const pdTxt = pd ? Z.penText(pd).replace(/^./, (ch) => ch.toUpperCase()) : '';
   const list = pd ? `<ol><li class="${same ? '' : 'hit'}">Farklı yer: kırmızı zar 1 ise aut, değilse gol</li><li class="${same ? 'hit' : ''}">Aynı yer: kırmızı zar + fark 4 ya da üstüyse gol, değilse kurtarış</li></ol>` : `<ol>${rows.map((t, j) => `<li class="${j === r.dice[1] - 1 ? 'hit' : ''}">${esc(t[0])}${t[1] !== '' ? ` <span class="req">[${req(t[1])}]</span> ✓ ${esc(outShort(t[2]))} / ✗ ${esc(outShort(t[3]))}` : ` → ${esc(outShort(t[2]))}`}</li>`).join('')}</ol>`;
   return `<div class="story"><div class="sc-t">${esc(r.title)}</div>${pd ? `<div class="line"><b>${esc(pdTxt)}.</b></div>` : ''}
-    ${V.played ? `<div class="res ${cls}">${o.k === 'GOL' ? 'GOOOL!' : esc(Z.outText(o))}</div>${r.ref ? refBox(r.ref) : ''}${V.after ? `<div class="line">${esc(V.after)}</div>` : ''}${V.spk ? `<div class="spk">“${esc(V.spk)}”</div>` : ''}` : ''}
+    ${V.played ? `<div class="res ${cls}">${o.k === 'GOL' ? 'GOOOL!' : esc(Z.outText(o))}</div>${r.ref ? refBox(r.ref) : ''}${V.after ? `<div class="line">${esc(V.after)}</div>` : ''}${V.spk ? `<div class="spk">“${esc(V.spk)}”</div>` : ''}${pref.why !== false ? explain(V) : ''}` : ''}
     <details id="rules" ${S.rulesOpen ? 'open' : ''}><summary>Defterde bak</summary><div class="paper"><h3>${pd ? 'Penaltı' : esc(Zn.name) + (V.pen ? ' · penaltı' : '')} · kırmızı ${r.dice[0]}: ${esc(r.cat)}</h3>${list}
     ${r.chkTxt ? `<div class="line">${esc(r.chkTxt)} ${r.pass ? '✓' : '✗'}</div>` : ''}${r.note ? `<div class="line">${esc(r.note)}</div>` : ''}</div></details></div>`;
 }
@@ -609,23 +647,28 @@ function chart(m) {
   const V = S.view, busy = !!(V && S.busy && S.grid);
   const z = busy ? V.z : m.z, g = busy ? S.grid : (S.grid = (() => { const [c, mk] = pair(m); return Z.grid(m, c, mk); })());
   if (!busy) S.gridZ = m.z, S.gridYou = duo() || m.pos === 0, S.gridPen = false, S.gridKor = m.z === 3 && !!m.corner;
-  const you = S.gridYou, cats = S.gridPen ? Z.PEN_CATS : S.gridKor ? Z.CORNER.cats : Z.ZONES[S.gridZ].cats, hit = V && S.busy ? (V.stage === 'done' ? (V.r.dice[0] - 1) * 6 + V.r.dice[1] - 1 : -1) : -1;
-  const row = V && S.busy && V.stage !== 'roll' ? V.r.dice[0] - 1 : -1;
+  const you = S.gridYou, cats = S.gridPen ? Z.PEN_CATS : S.gridKor ? Z.CORNER.cats : Z.ZONES[S.gridZ].cats, hit = V && S.busy && !S.offer ? (V.stage === 'done' ? (V.r.dice[0] - 1) * 6 + V.r.dice[1] - 1 : -1) : -1;
+  const row = !S.offer && V && S.busy && (V.stage !== 'roll' || V.redFixed) ? V.r.dice[0] - 1 : -1, offRows = S.offer && !S.offer.spin ? S.offer.reds.map((v) => v - 1) : null;
   const cnt = { g: 0, n: 0, b: 0 }, goals = g.filter((r) => r.out.k === 'GOL').length;
-  const cells = g.map((r, i) => { const c = cls36(r, S.gridZ, you); cnt[c]++; return `<span class="ch ${c} ${hit === i ? 'cur' : ''} ${row >= 0 && Math.floor(i / 6) !== row ? 'dim' : ''}" id="c${i}">${r.out.k === 'GOL' ? '●' : ''}</span>`; });
+  const cells = g.map((r, i) => { const c = cls36(r, S.gridZ, you); cnt[c]++; return `<span class="ch ${c} ${hit === i ? 'cur' : ''} ${(row >= 0 && Math.floor(i / 6) !== row) || (offRows && !offRows.includes(Math.floor(i / 6))) ? 'dim' : ''}" id="c${i}">${r.out.k === 'GOL' ? '●' : ''}</span>`; });
   let html = `<div class="chart" aria-label="Şans çizelgesi"><span></span>${[1, 2, 3, 4, 5, 6].map((n) => `<span class="hd">${n}</span>`).join('')}`;
-  for (let i = 0; i < 6; i++) html += `<span class="rl ${row === i ? 'on' : ''}">${i + 1} ${esc(cats[i])}</span>${cells.slice(i * 6, i * 6 + 6).join('')}`;
+  for (let i = 0; i < 6; i++) html += `<span class="rl ${row === i || (offRows && offRows.includes(i)) ? 'on' : ''}">${i + 1} ${esc(cats[i])}</span>${cells.slice(i * 6, i * 6 + 6).join('')}`;
   const tail = S.gridZ === 4 ? (you ? `<b class="g">${goals} kutu gol</b> (●)` : `<b class="b">${goals} kutu gol yersin</b> (●)`) : `<b class="g">${cnt.g} kutu lehine</b>`;
   return html + `</div><p class="sum">Şans çizelgesi: ${tail}, <b class="n">${cnt.n} nötr</b>${S.gridZ === 4 && !you ? '' : `, <b class="b">${cnt.b} aleyhine</b>`}. Satırı kırmızı, sütunu beyaz zar seçer.</p>`;
 }
 
 function goLabel(m) {
   if (S.spkWait) return 'Spiker anlatıyor…';
+  if (S.offer) return S.offer.spin ? 'Kırmızı zarlar…' : S.ask ? 'Birini seç ↓' : online() && m.pos !== ME() ? 'Rakip seçiyor…' : 'Seçildi';
   if (m.corner && (online() ? m.pos === ME() : duo() || m.pos === 0)) return duo() && !online() ? `${tn(m.pos)}: korneri kullan!` : 'Korneri kullan!';
   if (online()) return m.pos === ME() ? (m.z === 4 ? (m.pen ? 'Penaltıyı at!' : 'Şutu çek!') : 'Zarı at!') : `${tn(m.pos)} atacak…`;
   if (duo()) return `${tn(m.pos)}: ${m.z === 4 ? (m.pen ? 'penaltıyı at!' : 'şutu çek!') : 'zarı at!'}`;
   if (m.pos === 0) return m.z === 4 ? (m.pen ? 'Penaltıyı at!' : 'Şutu çek!') : 'Zarı at!';
   return pref.auto ? 'Rakip atıyor…' : m.z === 4 ? 'Rakibin şut zarını at' : 'Rakip için zarı at';
+}
+function durTxt(m) { // maç süresi (gerçek dakika): taktik kararlarının etkisini görmek için
+  if (!S.t0) return ''; if (!m.dur) m.dur = Date.now() - S.t0;
+  const sn = Math.round(m.dur / 1000); return `<p class="muted dur">Maç ${Math.floor(sn / 60)} dk ${sn % 60} sn sürdü.</p>`;
 }
 function endBox(m) {
   const r = m.g[0] > m.g[1] ? 'Kazandın!' : m.g[0] < m.g[1] ? 'Kaybettin' : 'Berabere';
@@ -657,29 +700,59 @@ function endBox(m) {
 function roster(m, t, title, cls) {
   return `<div><b class="${cls}">${title}</b><ul>${m.teams[t].map((p) => `<li>${Z.POS_TR[p.pos].slice(0, 3)}. ${R(p)}★ ${S.editing === p.id ? `<input class="reni" id="reni" value="${esc(p.name)}" maxlength="24" aria-label="Futbolcu adı">` : `<button class="ren" data-ren="${p.id}">${esc(p.name)} ✎</button>`}${m.off[p.id] ? ' (kırmızı kart)' : m.cards[p.id] ? ' (sarı kart)' : ''}<br><span class="muted">${p.skills.map(esc).join(', ')}</span></li>`).join('')}</ul></div>`;
 }
+// ---------- Rehber: ilk maçta 3 adımlık tanıtım + her konuda bir kez çıkan ipuçları
+const INTRO = [
+  ['Zarlarla futbol', 'Her atış sahada bir pozisyon. Maç 40 atış sürer, saat bunu 90 dakika gibi gösterir. Topu rakip kaleye taşı, şut zarında golü bul.'],
+  ['Top sendeyken sen seçersin', 'İki kırmızı zar gelir: biri pas, biri çalım gibi. Kartlarda her seçeneğin şansı yazar, birine dokun. Sonra beyaz zar ne olacağını belirler.'],
+  ['Yıldızlar ve çizelge', 'Oyuncunun yıldızı rakibinkinden fazlaysa çizelgede daha çok yeşil kutu olur. Satırı kırmızı, sütunu beyaz zar seçer. Sarı zar hakemindir; şüpheli anlarda o konuşur.'],
+];
+function introBox() {
+  if (!(S.intro >= 0)) return '';
+  const [t, d] = INTRO[S.intro], last = S.intro === INTRO.length - 1;
+  return `<div class="intro" role="dialog" aria-label="Tanıtım"><div class="ib"><div class="muted">${S.intro + 1} / ${INTRO.length}</div><h2>${esc(t)}</h2><p>${esc(d)}</p>
+    <div class="row"><button class="btn" id="inext">${last ? 'Maça başla' : 'İleri'}</button>${last ? '' : '<button class="btn ghost" id="iskip">Geç</button>'}</div></div></div>`;
+}
+function closeIntro() { S.intro = -1; pref.intro = true; savePref(); match(); autoNext(); }
+const TIPS = {
+  taktik: 'Yeşil yüzde ne kadar yüksekse o kadar iyi. Riskli olanı seçmek bazen golü getirir, bazen topu kaybettirir.',
+  aciklama: 'Mavi kutuda zarların ne yaptığı ve sonucun neden öyle olduğu yazıyor. Ayarlardan kapatabilirsin.',
+  sut: 'Şut zarı! Çizelgedeki ● kutular gol. Forvetin kaleciden güçlüyse şansın artar.',
+  hakem: 'Sarı zar hakemin zarı. Şüpheli bir anda atılır: ofsayt, faul ya da penaltı kararını o verir.',
+  yetenek: 'Bazı futbolcuların özel yeteneği var. Zar sonucu beğenmediğinde kullanırsın, maçta 2 kez hakkın var.',
+  korner: 'Korner kendi tablosuyla oynanır: kırmızı zar topun nereye gittiğini, beyaz zar ne olduğunu seçer.',
+  penalti: 'Penaltıda sen ve kaleci gizlice köşe seçer. Farklı köşe seçilirse büyük ihtimalle gol.',
+};
+function tip(k) { // her ipucu bu cihazda bir kez çıkar
+  pref.seen = pref.seen || {}; if (pref.seen[k] || !TIPS[k]) return; pref.seen[k] = 1; savePref(); S.tip = { k, t: TIPS[k] };
+}
 function match() {
   if (!S.m) return;
   const m = S.m, half = m.tick < Z.TICKS / 2 ? '1. yarı' : '2. yarı';
   const V = S.view, d = V ? V.shown : [1, 6];
-  app.innerHTML = `<div class="sb"><div class="mk you">${m.names ? esc(m.names[0].slice(0, 10)) : 'SEN'}</div><div class="sc"><span class="you">${m.g[0]}</span>–<span class="cpu">${m.g[1]}</span></div><div class="mk cpu">${m.names ? esc(m.names[1].slice(0, 10)) : 'BİLG.'}</div>
+  { const hum = online() ? m.pos === ME() : duo() || m.pos === 0; if (!m.over && hum && !S.busy) { if (m.z === 4 && m.pen) tip('penalti'); else if (m.z === 3 && m.corner) tip('korner'); else if (m.z === 4) tip('sut'); } }
+  app.innerHTML = introBox() + `<div class="sb"><div class="mk you">${m.names ? esc(m.names[0].slice(0, 10)) : 'SEN'}</div><div class="sc"><span class="you">${m.g[0]}</span>–<span class="cpu">${m.g[1]}</span></div><div class="mk cpu">${m.names ? esc(m.names[1].slice(0, 10)) : 'BİLG.'}</div>
     <button class="homeb ${S.leaveAsk ? 'warn' : ''}" id="homeb" ${S.busy && !S.ask && !S.waitNote && !m.over ? 'disabled' : ''}>${S.leaveAsk ? 'Emin misin? Çık' : '⌂ Ana sayfa'}</button>
     <div class="clk">${m.over ? 'Maç bitti' : m.tick >= Z.TICKS ? `UZATMA · ${Z.minute(m.tick)} (+${m.extra} dk)${m.waitEnd ? ' · son atak' : ''}` : `${half} · ${Z.minute(m.tick)}`}</div></div>
     ${pitch(m)}
     ${prompt(m)}
     ${chart(m)}
-    ${m.over ? '' : `<div class="table"><button id="d0" aria-label="Kırmızı zar"><span class="die red ${V && V.stage === 'roll' ? 'spin' : ''}" id="dr">${pips(d[0])}</span></button>
+    ${m.over ? '' : `<div class="table"><button id="d0" aria-label="Kırmızı zar">${S.offer ? S.offer.reds.map((v) => `<span class="die red offer sm ${S.offer.spin ? 'spin' : ''} ${S.offer.pick && S.offer.pick !== v ? 'dim' : ''}">${pips(v)}</span>`).join('') : `<span class="die red ${V && V.stage === 'roll' && !V.redFixed ? 'spin' : ''}" id="dr">${pips(d[0])}</span>`}</button>
       <button class="btn go" id="go" ${S.busy || S.ask || (m.pos === 1 && pref.auto && !duo()) || (online() && m.pos !== ME()) ? 'disabled' : ''}>${goLabel(m)}</button>
       <button id="d1" aria-label="Beyaz zar"><span class="die ${V && V.stage !== 'done' ? 'spin' : ''}" id="dw">${pips(d[1])}</span></button>
       <button id="d2" aria-label="Sarı hakem zarı"><span class="die yel ${S.yel.spin ? 'spin' : ''} ${S.yel.lit || (S.ask && S.ask.yel) ? 'lit' : 'dim'}" id="dy">${pips(S.yel.v)}</span></button></div>`}
+    ${S.tip ? `<div class="tip"><span>💡 ${esc(S.tip.t)}</span><button class="btn ghost" id="tipx">Tamam</button></div>` : ''}
     ${S.refNote ? `<div class="refnote ${S.refNote.big ? 'big' : ''}">${S.refNote.sub ? `<b>${esc(S.refNote.t)}</b><br>${esc(S.refNote.sub)}` : esc(S.refNote.t)}</div>` : ''}
     ${S.waitNote ? `<div class="opts"><div class="line waitdots">${esc(S.waitNote)}</div></div>` : ''}
-    ${S.ask ? `<div class="opts ${S.ask.yel ? 'refask' : ''}"><div class="line">${S.ask.title ? `<b>${esc(S.ask.title)}</b>${S.ask.sub ? `<br><span class="muted">${esc(S.ask.sub)}</span>` : ''}` : `${S.ask.who ? `<b>${esc(S.ask.who)}</b>, y` : 'Y'}etenek kullanmak ister misin?`}</div>${S.ask.opts.map((o) => `<button class="opt ${S.ask.yel ? 'yelb' : ''}" data-o="${o.id}">${esc(o.label)}</button>`).join('')}${S.ask.yel || S.ask.must ? '' : '<button class="opt no" data-o="">Kullanma</button>'}</div>` : ''}
-    ${m.over ? endBox(m) : ''}
+    ${S.ask ? `<div class="opts ${S.ask.yel ? 'refask' : ''}"><div class="line">${S.ask.title ? `<b>${esc(S.ask.title)}</b>${S.ask.sub ? `<br><span class="muted">${esc(S.ask.sub)}</span>` : ''}` : `${S.ask.who ? `<b>${esc(S.ask.who)}</b>, y` : 'Y'}etenek kullanmak ister misin?`}</div>${S.ask.opts.map((o) => `<button class="opt ${S.ask.yel ? 'yelb' : ''}" data-o="${o.id}">${o.html || esc(o.label)}</button>`).join('')}${S.ask.yel || S.ask.must ? '' : '<button class="opt no" data-o="">Kullanma</button>'}</div>` : ''}
+    ${m.over ? endBox(m) + durTxt(m) : ''}
     ${story(m)}
-    <div class="set">${duo() ? '' : `<label><input type="checkbox" id="auto" ${pref.auto ? 'checked' : ''}> Rakip kendi zarını atsın</label>`}<label><input type="checkbox" id="snd" ${pref.sound ? 'checked' : ''}> Zar ve düdük sesi</label><label><input type="checkbox" id="spk" ${pref.spk ? 'checked' : ''}> Spiker${AUDIO.size ? ' (kayıtlı ses)' : TTS && !VOICE ? ' (Türkçe ses bulunamadı)' : ''}</label></div>
+    <div class="set">${duo() ? '' : `<label><input type="checkbox" id="auto" ${pref.auto ? 'checked' : ''}> Rakip kendi zarını atsın</label>`}<label><input type="checkbox" id="snd" ${pref.sound ? 'checked' : ''}> Zar ve düdük sesi</label><label><input type="checkbox" id="why" ${pref.why !== false ? 'checked' : ''}> Zar açıklaması</label><label><input type="checkbox" id="tac" ${pref.tac !== false ? 'checked' : ''}> Taktiği ben seçeyim</label><label><input type="checkbox" id="spk" ${pref.spk ? 'checked' : ''}> Spiker${AUDIO.size ? ' (kayıtlı ses)' : TTS && !VOICE ? ' (Türkçe ses bulunamadı)' : ''}</label></div>
     <details><summary>Maç defteri</summary><ul class="log">${m.log.slice(0, 60).map((l) => `<li class="${l.cls || ''}">${l.cls === 'half' || !l.tick ? '' : `<b>${Z.minute(l.tick - 1)}</b> `}${esc(l.t)}</li>`).join('')}</ul></details>
     <details id="kad" ${S.kadOpen ? 'open' : ''}><summary>Kadrolar · isimleri değiştirmek için dokun</summary><div class="roster">${duo() ? roster(m, 0, tn(0) + ' (mavi)', 'you') + roster(m, 1, tn(1) + ' (kırmızı)', 'cpu') : roster(m, 0, 'Sen (mavi)', 'you') + roster(m, 1, 'Bilgisayar (kırmızı) · ' + esc(S.ai.name), 'cpu')}</div></details>`;
   const go = app.querySelector('#go'); if (go) go.onclick = pressRoll;
+  const inx = app.querySelector('#inext'); if (inx) inx.onclick = () => { if (S.intro >= INTRO.length - 1) closeIntro(); else { S.intro++; match(); } };
+  const isk = app.querySelector('#iskip'); if (isk) isk.onclick = closeIntro;
+  const tx = app.querySelector('#tipx'); if (tx) tx.onclick = () => { S.tip = null; match(); };
   const hb = app.querySelector('#homeb'); if (hb) hb.onclick = () => { if (m.over || S.leaveAsk) return leaveMatch(); S.leaveAsk = true; match(); setTimeout(() => { if (S.leaveAsk && S.m === m) { S.leaveAsk = false; match(); } }, 3000); };
   const d2 = app.querySelector('#d2'); if (d2) d2.onclick = () => { if (S.ask && S.ask.yel) { const f = S.ask.done; S.ask = null; f('yel'); } };
   ['#d0', '#d1'].forEach((q) => { const b = app.querySelector(q); if (b) b.onclick = () => { if (!(m.pos === 1 && pref.auto && !duo())) pressRoll(); }; });
@@ -694,6 +767,8 @@ function match() {
   const rl = app.querySelector('#rules'); if (rl) rl.ontoggle = () => { S.rulesOpen = rl.open; };
   const au = app.querySelector('#auto'); if (au) au.onchange = (e) => { pref.auto = e.target.checked; savePref(); match(); autoNext(); };
   app.querySelector('#snd').onchange = (e) => { pref.sound = e.target.checked; savePref(); };
+  app.querySelector('#why').onchange = (e) => { pref.why = e.target.checked; savePref(); match(); };
+  app.querySelector('#tac').onchange = (e) => { pref.tac = e.target.checked; savePref(); match(); autoNext(); };
   app.querySelector('#spk').onchange = (e) => { pref.spk = e.target.checked; savePref(); if (!pref.spk) hush(); };
   const ag = app.querySelector('#again'); if (ag) ag.onclick = () => (online() ? netAgain() : start(true));
   const th = app.querySelector('#tohub'); if (th) th.onclick = () => { finishWeek(); hub(); };
@@ -705,8 +780,8 @@ function leaveMatch() { netLeave(); hush(); S.m = null; S.busy = false; S.ask = 
 async function settle(ms) { if (!S.m) return; match(); await tween(layout(S.m), ms || 550); }
 
 // Zar animasyonu: önce kırmızı durur, sonra beyaz
-async function reveal(r, z, pen, quick, still) {
-  S.view = { r, z, pen, stage: still ? 'done' : 'roll', shown: still ? r.dice.slice() : [rnd(), rnd()] };
+async function reveal(r, z, pen, quick, still, redFixed) {
+  S.view = { r, z, pen, stage: still ? 'done' : 'roll', shown: still ? r.dice.slice() : [redFixed ? r.dice[0] : rnd(), rnd()], redFixed, tac: S.lastTac };
   if (!quick) S.yel = { v: S.yel.v, spin: false, lit: false };
   S.refNote = null; S.flag = null;
   match();
@@ -715,7 +790,7 @@ async function reveal(r, z, pen, quick, still) {
   if (!calm) rattle(t1);
   const spin = setInterval(() => {
     const dr = document.getElementById('dr'), dw = document.getElementById('dw');
-    if (S.view.stage === 'roll') { if (dr) dr.innerHTML = pips(rnd()); if (dw) dw.innerHTML = pips(rnd()); }
+    if (S.view.stage === 'roll') { if (dr && !S.view.redFixed) dr.innerHTML = pips(rnd()); if (dw) dw.innerHTML = pips(rnd()); }
     const dy = document.getElementById('dy'); if (S.yel.spin && dy) dy.innerHTML = pips(rnd());
   }, 70);
   await wait(t1); clearInterval(spin); S.view.stage = 'done'; S.view.shown = r.dice.slice(); S.cursor = (r.dice[0] - 1) * 6 + r.dice[1] - 1;
@@ -759,6 +834,39 @@ function refSays(step, kind, v, ref) {
 
 
 
+// ---------- Taktik: iki kırmızı zar, saldıran birini seçer. Kartlar o satırın gerçek şansını gösterir.
+function rowStat(m, c, mk, red) {
+  const g = Z.grid(m, c, mk), k = { g: 0, n: 0, b: 0 }, z = m.z; let gol = 0;
+  for (let w = 0; w < 6; w++) { const r = g[(red - 1) * 6 + w]; k[cls36(r, z, true)]++; if (r.out.k === 'GOL') gol++; }
+  const pc = (n) => Math.round((n / 6) * 100);
+  return z === 4 ? { a: `%${pc(gol)} gol`, b: `%${pc(k.b)} kaleci ya da aut` } : { a: `%${pc(k.g)} ilerleme`, b: `%${pc(k.b)} top kaybı` };
+}
+function tacCards(m, c, mk, reds) {
+  const cats = Z.ZONES[m.z].cats;
+  return reds.map((r) => { const st = rowStat(m, c, mk, r);
+    return { id: 'r' + r, label: `${cats[r - 1]}: ${st.a}, ${st.b}`,
+      html: `<span class="tc"><span class="mini red">${r}</span><b>${esc(cats[r - 1])}</b><span class="tcs"><span class="g">${esc(st.a)}</span> · <span class="b">${esc(st.b)}</span></span></span>` }; });
+}
+const humanAtt = (m) => (online() ? m.pos === ME() : duo() || m.pos === 0);
+async function chooseRed(m, c, mk) { // dönüş: seçilen kırmızı zar (0 = taktik yok)
+  if (!Z.tacOk(m)) return 0;
+  const reds = Z.offer(m); // online: iki telefonda aynı tohumdan aynı iki zar
+  S.offer = { reds, spin: !calm }; match();
+  const mineNow = humanAtt(m), ts = mineNow ? 600 : 450;
+  if (!calm) { rattle(ts); const iv = setInterval(() => document.querySelectorAll('.die.offer').forEach((e) => (e.innerHTML = pips(rnd()))), 70); await wait(ts); clearInterval(iv); }
+  S.offer.spin = false; match();
+  if (reds.length === 1) { await wait(calm ? 0 : 500); return reds[0]; } // çift: seçim yok
+  const att = m.pos, mine = humanAtt(m), opts = tacCards(m, c, mk, reds);
+  let ch;
+  if (online() && !mine) ch = await remoteOpt(opts, att, 'taktiğini seçiyor');
+  else if (mine && pref.tac !== false) {
+    tip('taktik'); ch = await askUser(opts, null, `${duo() || online() ? m.names[att] + ', n' : 'N'}e yapacaksın?`, false, 'İki kırmızı zar geldi. Birini seç, sonra beyaz zar atılır.', true);
+    if (online()) sendOpt(ch);
+  } else { ch = 'r' + Z.aiRed(m, c, mk, reds); if (online()) sendOpt(ch); else if (!calm) { S.offer.pick = +ch.slice(1); match(); await wait(mine ? 300 : 650); } }
+  const red = ch && +ch.slice(1) && reds.includes(+ch.slice(1)) ? +ch.slice(1) : reds[0];
+  S.offer.pick = red; S.lastTac = { reds, pick: red, who: att };
+  return red;
+}
 async function throwDice() {
   const m = S.m;
   if (!m || S.busy || S.ask || m.over) return;
@@ -772,12 +880,14 @@ async function throwDice() {
     dirs = await penDirs(m); if (S.m !== m) return;
     S.grid = Z.grid(m, c, mk, dirs); S.gridZ = 4; S.gridPen = true; S.gridYou = duo() || you;
   }
-  Z.roll(m, c, mk, dirs);
-  await reveal(m.pending.r, z0, pen0);
+  S.lastTac = null; const red = await chooseRed(m, c, mk); if (S.m !== m) return;
+  Z.roll(m, c, mk, dirs, red); S.offer = null;
+  await reveal(m.pending.r, z0, pen0, false, false, !!red);
   for (const side of ['att', 'def']) { // yetenek kartları: önce saldıran, sonra savunan (sahada da şutta da)
     const o = side === 'att' ? Z.attOptions(m) : Z.defOptions(m);
     if (!o.length) continue;
     const team = side === 'att' ? m.pos : 1 - m.pos, mine = online() ? team === ME() : duo() || (side === 'att') === you;
+    if (mine) tip('yetenek');
     const ch = online() ? (mine ? sendOpt(await askUser(o, null)) : await remoteOpt(o, team)) : mine ? await askUser(o, duo() ? m.names[team] : null) : Z.aiChoose(m, o);
     if (ch) {
       Z.applyOption(m, ch); const still = !/^(hizli|kayarak|hava|maestro)/.test(ch);
@@ -791,7 +901,7 @@ async function throwDice() {
     const r0 = m.pending.r, before = Z.outText(r0.out);
     S.fromCorner = cor0; S.offCheck = ref.kind === 'ofsayt'; await playScene(m, r0, c, mk, z0, ''); S.offCheck = false; pre = true;
     while (ref && ref.need) {
-      S.yel.lit = true;
+      S.yel.lit = true; tip('hakem');
       sayKeys([ref.need === 'kd' ? null : ref.kind === 'var' ? 'var_inceleme' : ref.kind === 'ofsayt' ? 'ofsayt_supheli' : ref.kind === 'faul_box' ? 'penalti_supheli' : 'faul_supheli'], true);
       match(); await wait(calm ? 0 : ref.kind === 'var' ? 1300 : 600); await waitSpk(6000); // hakem kendi zarını atar
       S.yel.spin = true; S.refNote = null; match();
@@ -832,13 +942,17 @@ async function throwDice() {
   if (/Maç bitti/.test(S.view.after)) whistle('bitis'); else if (/İlk yarı bitti/.test(S.view.after)) whistle('devre');
   S.refNote = null;
   Object.assign(m, saved); m.g = g;
-  S.view.played = true;
+  S.view.att = you ? 0 : 1; S.view.played = true; if (pref.why !== false && !S.tip) tip('aciklama');
   if (r.out.k === 'GOL') { try { if (navigator.vibrate) navigator.vibrate([80, 60, 160]); } catch (e) {} }
   if (m.over && !m.counted) { m.counted = true; S.record[m.g[0] > m.g[1] ? 0 : m.g[0] === m.g[1] ? 1 : 2]++; }
   S.busy = false; await settle(); autoNext();
 }
 function autoNext() {
   const m = S.m;
+  if (S.intro >= 0) return; // tanıtım açıkken maç beklesin
+  if (m && !m.over && !S.busy && !S.ask && pref.tac !== false && Z.tacOk(m) && humanAtt(m) && !(online() && S.inbox.length)) { // sıra sende: iki kırmızı zar kendiliğinden gelir
+    setTimeout(() => { if (S.m === m && !m.over && !S.busy && !S.ask && Z.tacOk(m) && humanAtt(m)) pressRoll(); }, calm ? 200 : 700); return;
+  }
   if (online()) return netPump();
   if (duo() || !(pref.auto && m && !m.over && m.pos === 1 && !S.busy && !S.ask)) return;
   const t0 = Date.now();
@@ -888,13 +1002,16 @@ function home() {
     <button class="btn ${se ? 'ghost' : ''} go" id="news">Yeni sezon başlat</button>
     <button class="btn ghost go" id="quick">Hızlı maç (bilgisayara karşı)</button>
     <button class="btn ghost go" id="duo">İki kişi, aynı telefon</button>
-    <button class="btn ghost go" id="online">Arkadaşınla online</button></div>
+    <button class="btn ghost go" id="online">Arkadaşınla online</button>
+    <button class="btn ghost go" id="learn">Nasıl oynanır? (1 dakikalık tanıtım maçı)</button></div>
     <p class="muted">Sezonda 5 bilgisayar takımıyla çift devreli lig oynarsın. Her maçtan para kazanır, haftalar arasında listeden transfer yapıp kadronu güçlendirirsin. Sezon bu telefonda kaydedilir; teneffüste kaldığın yerden devam edersin.</p>
-    <div class="opts" style="margin-top:28px;border-top:1.5px dashed var(--pencil);padding-top:12px"><button class="btn ghost go" id="instant">Test: hazır kadroyla hemen oyna</button></div>`;
+    <div class="opts" style="margin-top:28px;border-top:1.5px dashed var(--pencil);padding-top:12px"><button class="btn ghost go" id="instant">Test: hazır kadroyla hemen oyna</button></div>
+    <p class="muted" style="font-size:14px;margin-top:14px">Spiker seslendirmesi: elevenlabs.io</p>`;
   const c = app.querySelector('#cont'); if (c) c.onclick = hub;
   app.querySelector('#news').onclick = () => { S.mode = 'season'; S.pool = Z.makeList(); S.picks = []; market(); scrollTo(0, 0); };
   app.querySelector('#duo').onclick = () => { S.mode = 'duo'; S.pool = Z.makeList(); S.picks = []; S.duoStep = 0; S.duoTeams = []; S.duoNames = S.duoNames || ['Mavi', 'Kırmızı']; market(); scrollTo(0, 0); };
   app.querySelector('#online').onclick = () => { onlineMenu(); scrollTo(0, 0); };
+  app.querySelector('#learn').onclick = () => { pref.intro = false; pref.seen = {}; savePref(); S.mode = 'quick'; S.pool = Z.makeList(); S.picks = autoPicks(); start(); };
   app.querySelector('#instant').onclick = () => { S.mode = 'quick'; S.pool = Z.makeList(); S.picks = autoPicks(); start(); };
   app.querySelector('#quick').onclick = () => { S.mode = 'quick'; S.pool = Z.makeList(); S.picks = []; market(); scrollTo(0, 0); };
 }
@@ -929,7 +1046,7 @@ function seasonMatch() {
   S.you = se.teams[0].players; S.ai = { name: se.teams[o].name, players: se.teams[o].players }; S.oppIdx = o;
   S.m = Z.newMatch(S.you.map((p) => ({ ...p })), S.ai.players.map((p) => ({ ...p })));
   S.m.names = [se.teams[0].name, se.teams[o].name];
-  S.view = null; S.sel = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.fkSpot = null; S.recorded = false; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
+  S.t0 = Date.now(); S.intro = !pref.intro ? 0 : -1; S.tip = null; S.offer = null; S.lastTac = null; S.view = null; S.sel = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.fkSpot = null; S.recorded = false; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
 }
 // Maç bitince: sonucu kaydet, diğer maçları oyna, para dağıt, bilgisayar transferleri, yeni liste
 function finishWeek() {
@@ -1118,7 +1235,7 @@ function startOnline(d) {
   S.m = Z.newMatch(T[0].map((p) => ({ ...p })), T[1].map((p) => ({ ...p })));
   S.m.names = [String(d.names[0] || 'Mavi').slice(0, 12), String(d.names[1] || 'Kırmızı').slice(0, 12)];
   S.m.log[0].t = `Yazı-tura: topla başlayan ${S.m.names[S.m.pos]}. Maç orta sahadan başlıyor.`;
-  S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.fkSpot = null; S.lastOpen = null; S.refNote = null; S.leaveAsk = false;
+  S.t0 = Date.now(); S.intro = !pref.intro ? 0 : -1; S.tip = null; S.offer = null; S.lastTac = null; S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.fkSpot = null; S.lastOpen = null; S.refNote = null; S.leaveAsk = false;
   match(); scrollTo(0, 0); sayKeys(['baslama']); whistle('baslama'); barNow(); netPump();
 }
 function pressRoll() {

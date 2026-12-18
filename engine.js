@@ -222,7 +222,7 @@
   // ---- Maç durumu
   const LINE = { 1: 'DEF', 2: 'MID', 3: 'FWD' };
   const MARK = { 1: 'FWD', 2: 'MID', 3: 'DEF' };
-  const TICKS = 50;
+  const TICKS = 40;
   function newMatch(teamA, teamB) {
     const kick = rand() < 0.5 ? 0 : 1;
     const m = { teams: [teamA, teamB], g: [0, 0], tick: 0, pos: kick, z: 2, bonus: 0, shooter: null, kick, pen: false,
@@ -289,11 +289,18 @@
     return { dice: [red, white], title, cat: TB.cats[red - 1], chk, pass, chkTxt, out, note, uses, adj, g, corner: kor };
   }
 
-  function roll(m, c, mk, dirs) {
+  // ---- Taktik: iki kırmızı zar atılır, saldıran birini seçer (penaltı ve korner hariç; çift gelirse seçim yok)
+  const TAC = { on: true, shot: true };
+  const tacOk = (m) => TAC.on && !m.over && !(m.z === 4 && (m.pen || !TAC.shot)) && !(m.z === 3 && m.corner);
+  function offer(m) { const a = d6(), b = d6(); return a === b ? [a] : [a, b]; }
+  function rowEV(m, c, mk, red) { let s = 0; for (let w = 1; w <= 6; w++) s += value(evaluate(m, c, mk, red, w, 0).out, m.z); return s / 6; }
+  function aiRed(m, c, mk, reds) { let b = reds[0], bv = rowEV(m, c, mk, b); for (const r of reds.slice(1)) { const v = rowEV(m, c, mk, r); if (v > bv + 1e-9) { b = r; bv = v; } } return b; }
+
+  function roll(m, c, mk, dirs, red) {
     if (m.over) return;
     const pen = m.z === 4 && m.pen;
     if (pen && !dirs) dirs = { a: aiPenDir(), k: aiPenDir() }; // bilgisayar-bilgisayar maçı
-    const r = pen ? penEval(m, c, mk, d6(), d6(), dirs) : evaluate(m, c, mk, d6(), d6(), 0);
+    const r = pen ? penEval(m, c, mk, d6(), d6(), dirs) : evaluate(m, c, mk, red || d6(), d6(), 0); // red: taktik kartıyla seçilen kırmızı zar
     m.touch = m.touch || {}; [c, mk].forEach((p) => p && (m.touch[p.id] = (m.touch[p.id] || 0) + 1));
     m.pending = { c, mk, r, phase: 'att', field: m.z < 4, dirs: pen ? dirs : null };
     m.last_roll = { c, mk, r, z: m.z, pen: m.pen };
@@ -594,7 +601,7 @@
     }
   }
 
-  // Maç saati: 50 atış 90 dakikaya yayılır (her yarı 25 atış = 45 dakika, atış başına yaklaşık 2 dakika).
+  // Maç saati: 40 atış 90 dakikaya yayılır (her yarı 20 atış = 45 dakika, atış başına yaklaşık 2 dakika).
   //  tick = oynanmakta olan atışın sırası (0'dan). Uzatmadaki her atış 1 dakika: 90+1', 90+2'…
   function minute(tick) {
     const H = TICKS / 2;
@@ -618,7 +625,7 @@
   // Bilgisayar-bilgisayar maçı (sezonda diğer maçlar)
   function autoPlay(m) {
     while (!m.over) {
-      const cc = aiCarrier(m), P = roll(m, cc, aiMarker(m, cc));
+      const cc = aiCarrier(m), mm = aiMarker(m, cc), red = tacOk(m) ? aiRed(m, cc, mm, offer(m)) : 0, P = roll(m, cc, mm, null, red);
       let o = attOptions(m), ch = aiChoose(m, o); if (ch) applyOption(m, ch);
       o = defOptions(m); ch = aiChoose(m, o); if (ch) applyOption(m, ch);
       commit(m);
@@ -647,5 +654,5 @@
 
   root.ZF = { setRng: (seed) => { RNG = seed == null ? Math.random : seedRng(seed); DRAWS = 0; }, draws: () => DRAWS, d6, ZONES, OUT_TR, SKILLS, LIMIT, fixSkills, POS, POS_TR, NEED, BUDGET, TICKS, STRATS, setPrice: (p) => (PRICE = p), setCap: (c, sc) => { STAR_CAP = c; if (sc) SHOT_CAP = sc; },
     makePlayer, makePool, aiDraft, setTaken, makeList, stratByName, R, judge, REF, newMatch, carriers, markers, roll, attOptions, defOptions, applyOption, aiChoose, commit, commitShot: commit,
-    kediAvailable, useKedi, preview, grid, minute, CORNER, PEN_DIRS, PEN_CATS, aiPenDir, penText, penGoal, autoPlay, PRICE: () => PRICE, aiCarrier, aiMarker, PAIR, left, has, gk, outText, value };
+    kediAvailable, useKedi, preview, grid, minute, CORNER, PEN_DIRS, PEN_CATS, aiPenDir, penText, penGoal, autoPlay, PRICE: () => PRICE, aiCarrier, aiMarker, PAIR, left, has, gk, outText, value, TAC, tacOk, offer, rowEV, aiRed };
 })(typeof window !== 'undefined' ? window : globalThis);
