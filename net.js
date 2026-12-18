@@ -21,11 +21,12 @@
   const str = (s) => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
   const packet = (type, body) => new Uint8Array([type, ...varint(body.length), ...body]);
   function mqtt(url, clientId, h) {
-    let ws, buf = new Uint8Array(0), ping = null, open = false;
+    let ws, buf = new Uint8Array(0), ping = null, open = false, lastIn = Date.now();
     try { ws = new WebSocket(url, ['mqtt']); } catch (e) { setTimeout(() => h.close('ws'), 0); return { close() {}, publish() {}, subscribe() {} }; }
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 0x02, 0, 30, ...str(clientId)]));
     ws.onmessage = (ev) => {
+      lastIn = Date.now();
       const add = new Uint8Array(ev.data), nb = new Uint8Array(buf.length + add.length); nb.set(buf); nb.set(add, buf.length); buf = nb;
       for (;;) {
         if (buf.length < 2) break;
@@ -35,7 +36,7 @@
         const type = buf[0] >> 4, body = buf.subarray(i, i + len); buf = buf.slice(i + len);
         if (type === 2) { // CONNACK
           if (body[1] !== 0) { h.close('refused'); try { ws.close(); } catch (e) {} return; }
-          open = true; ping = setInterval(() => { try { ws.send(new Uint8Array([0xC0, 0])); } catch (e) {} }, 20000); h.open();
+          open = true; lastIn = Date.now(); ping = setInterval(() => { if (Date.now() - lastIn > 20000) return kill(); try { ws.send(new Uint8Array([0xC0, 0])); } catch (e) {} }, 8000); h.open();
         } else if (type === 3) { // PUBLISH
           const tl = (body[0] << 8) | body[1], topic = dec.decode(body.subarray(2, 2 + tl));
           h.message(topic, dec.decode(body.subarray(2 + tl))); // yalnızca QoS 0: paket numarası yok
@@ -44,12 +45,16 @@
     };
     const end = (why) => { if (ping) clearInterval(ping); ping = null; const was = open; open = false; h.close(why, was); };
     ws.onclose = () => end('closed');
+    // Telefon arka plana gidince ya da Wi-Fi/mobil veri değişince soket "açık" görünüp ölebilir (ne mesaj gelir ne kapanır).
+    //  Sunucu her pinge cevap verir: 20 sn hiçbir şey gelmezse ya da yoklamaya 3 sn içinde cevap yoksa soket kapatılıp yeniden bağlanılır.
+    const kill = () => { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch (e) {} end('stale'); };
     ws.onerror = () => {};
     return {
       subscribe(topic) { ws.send(packet(0x82, [0, 1, ...str(topic), 0])); },
       publish(topic, text) { if (!open) return false; try { ws.send(packet(0x30, [...str(topic), ...enc.encode(text)])); return true; } catch (e) { return false; } },
       close() { ws.onclose = null; if (ping) clearInterval(ping); open = false; try { ws.send(new Uint8Array([0xE0, 0])); ws.close(); } catch (e) {} },
       isOpen: () => open,
+      probe() { if (!open) return; const t = Date.now(); try { ws.send(new Uint8Array([0xC0, 0])); } catch (e) { return kill(); } setTimeout(() => { if (open && lastIn < t) kill(); }, 3000); },
     };
   }
 
@@ -119,9 +124,9 @@
         if (peer && !lost && Date.now() - lastHeard > 12000) { lost = true; opts.onLost && opts.onLost(true); }
         if (!closed && !(cli && cli.isOpen()) && everUp && document.visibilityState === 'visible') { /* yeniden bağlanma zaten sırada */ }
       }, 3000);
-      document.addEventListener('visibilitychange', onVis);
+      document.addEventListener('visibilitychange', onVis); root.addEventListener('online', onVis); root.addEventListener('pageshow', onVis);
     }
-    function onVis() { if (document.visibilityState === 'visible' && !closed && !(cli && cli.isOpen())) { retry = 0; connect(); } else if (document.visibilityState === 'visible') beat(); }
+    function onVis() { if (document.visibilityState !== 'visible' || closed) return; if (!(cli && cli.isOpen())) { retry = 0; connect(); } else { cli.probe(); beat(); } } // ekrana dönünce soket yoklanır
     return {
       me,
       get code() { return code; }, get role() { return role; }, get peerName() { return peerName; }, get hasPeer() { return !!peer; },
@@ -144,7 +149,7 @@
         setTimeout(() => { if (!closed) fail('bulunamadi'); }, 20000);
       },
       send(d) { outSeq++; out.push(d); raw({ s: outSeq, d, to: peer }); },
-      close() { closed = true; clearInterval(hb); clearInterval(helloT); clearTimeout(tryT); document.removeEventListener('visibilitychange', onVis); if (cli) { if (peer) this.send({ t: 'leave' }); const c = cli; setTimeout(() => c.close(), 200); } },
+      close() { closed = true; clearInterval(hb); clearInterval(helloT); clearTimeout(tryT); document.removeEventListener('visibilitychange', onVis); root.removeEventListener('online', onVis); root.removeEventListener('pageshow', onVis); if (cli) { if (peer) this.send({ t: 'leave' }); const c = cli; setTimeout(() => c.close(), 200); } },
       connected: () => !!(cli && cli.isOpen()),
     };
   }
