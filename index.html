@@ -484,7 +484,23 @@ function layout(m) {
     const [c, mk] = pair(m), a = m.pos, dir = sd(a) === 0 ? 1 : -1;
     if (m.z === 4) {
       const fk = m.shotFrom && m.shotFrom.kind === 'frikik' && S.fkSpot ? { x: Math.max(45, Math.min(84, S.fkSpot[0])), y: Math.max(6, Math.min(94, S.fkSpot[1])) } : null; // frikik faulün olduğu yerden (ceza sahası dışı)
-      const f = fk || m.shotFrom || { x: m.pen ? 88.5 : 84, y: 50 }; L[c.id] = [toX(a, f.x), Y(f.y)]; L[mk.id] = [toX(1 - a, 3), Y(50 + (f.y - 50) * 0.15)]; }
+      const f = fk || m.shotFrom || { x: m.pen ? 88.5 : 84, y: 50 }; L[c.id] = [toX(a, f.x), Y(f.y)]; L[mk.id] = [toX(1 - a, 3), Y(50 + (f.y - 50) * 0.15)];
+      // Şut anında takımlar olay yerine toplanır: hücumcular ceza sahası çevresinde, savunma şutçuyla kale arasında.
+      //  Penaltıda herkes ceza sahası dışında bekler. Kaleciler yerinde kalır.
+      const fx = m.pen ? 80 : Math.max(84, f.x), fy = m.pen ? 50 : 50 + (f.y - 50) * 0.5;
+      for (const t of [0, 1]) for (const p of m.teams[t]) {
+        if (p.pos === 'GK' || p.id === c.id || p.id === mk.id || !L[p.id]) continue;
+        const x = fromXa(a, L[p.id][0]), y = fromY(L[p.id][1]), k = t === a ? 0.5 : 0.4;
+        let nx = fx + (x - fx) * k, ny = fy + (y - fy) * 0.9;
+        if (m.pen) nx = Math.min(nx, 82); else nx = Math.min(nx, 95);
+        L[p.id] = [toX(a, nx), Y(Math.max(8, Math.min(92, ny)))];
+      }
+      // Üst üste binen oyuncular birbirini iter (şutçu ve kaleciler yerinde kalır)
+      const ids = Object.keys(L).filter((id) => id !== c.id && id !== mk.id && !m.teams.some((tm) => tm.some((p) => p.id === id && p.pos === 'GK')));
+      for (let it = 0; it < 30; it++) for (const i of ids) for (const j of [...ids, c.id]) {
+        if (i === j) continue; const dx = L[i][0] - L[j][0], dy = L[i][1] - L[j][1], d = Math.hypot(dx, dy) || 0.01;
+        if (d < 5.2) { const push = (5.2 - d) / (j === c.id ? 1 : 2); L[i] = [L[i][0] + dx / d * push, Math.max(2, Math.min(62, L[i][1] + dy / d * push))]; }
+      } }
     else L[mk.id] = [L[c.id][0] + dir * 5, L[c.id][1] + 2];
     L.ball = [L[c.id][0] + dir * 2.2, L[c.id][1] + 0.8];
     if (S.restart && m.z < 4 && !m.corner) { // faul: oyun faulün olduğu yerden başlar, en yakın takım arkadaşı topun başına geçer
