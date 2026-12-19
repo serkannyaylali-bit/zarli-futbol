@@ -298,7 +298,7 @@ const sayKeys = (keys) => { const it = linesFor(keys); voice(it); return it; };
 const one = (a) => a[Math.floor(Math.random() * a.length)];
 const nm = (p) => p.name.split(' ')[0];
 // Olay anahtarları
-const CAT_KEY = { 'Uzun top': 'uzun_top', 'Baskı altında': 'baski', 'Top sürme': 'top_surme', 'Kaleci oyunu': 'kaleci_oyunu', 'Faul ve ikili mücadele': 'faul_ikili', 'Kısa pas': 'kisa_pas',
+const CAT_KEY = { 'Kanada pas': 'kanat', 'Çabuk kullanım': 'kisa_pas', 'Kaleciye geri pas': 'kaleci_oyunu', 'Ceza sahasına orta': 'orta', 'Arka direğe orta': 'orta', 'Uzaktan şut': 'uzaktan', 'Kısa kullanım': 'kisa_pas', 'Duvarın üstünden': 'plase', 'Kaleci köşesine': 'plase', 'Duvarın altından': 'sert_vurus', 'Uzun top': 'uzun_top', 'Baskı altında': 'baski', 'Top sürme': 'top_surme', 'Kaleci oyunu': 'kaleci_oyunu', 'Faul ve ikili mücadele': 'faul_ikili', 'Kısa pas': 'kisa_pas',
   'Çalım': 'calim', 'Faul': 'faul', 'Sert mücadele': 'ikili', 'Ara pası': 'ara_pasi', 'Kanat': 'kanat', 'İkili mücadele': 'ikili', 'Ceza sahası': 'ceza_sahasi', 'Orta': 'orta', 'Olay': 'olay', 'Pas oyunu': 'pas_oyunu',
   'Uzaktan': 'uzaktan', 'Plase': 'plase', 'Sert vuruş': 'sert_vurus', 'Kafa': 'kafa', 'Karşı karşıya': 'karsi_karsiya', 'Seken top': 'seken_top', 'Kaleci': 'kaleci' };
 // Yetenek anları için spiker: kayıtlı eski cümlelerden yeni yeteneğe uyanlar (ses dosyaları aynı kalır)
@@ -360,6 +360,7 @@ function market() {
     Güç 10 yıldız üzerinden. Satırdaki "fark", topu taşıyanın gücü eksi markaj yapanınki, ikiye bölünür (en fazla ±2), artı bonus. Topu kimin taşıyacağını ve markajı kimin yapacağını oyun seçer: aynı mevkideki oyuncular sırayla oynar (topa en az dokunan çıkar), yani kadrodaki herkes önemli. Her hatta iki takımın güçlü oyuncuları aynı kanatta (sahanın üst tarafı), zayıfları diğer kanatta karşı karşıya gelir: 9★ forvetinin karşısına rakibin güçlü defansı, 5★ forvetinin karşısına zayıf defansı çıkar.
     Fark gerekenden yarım eksikse beyaz zar çift gelirse yine geçer. Maç 40 atış sürer; saat bunu 90 dakika gibi gösterir (her atış yaklaşık 2 dakika).
     Penaltıda atan ve kaleci birbirini görmeden köşe seçer (sol, orta, sağ). Farklı yer seçilirse kırmızı zar 1 gelmedikçe gol. Aynı yer seçilirse kaleci avantajlı: kırmızı zar + güç farkı 4'e ulaşırsa yine gol, yoksa kurtarış.
+    Faulden sonraki serbest vuruş da kendi tablosuyla oynanır: kendi yarında kısa pas, uzun top, kanada pas, ara pası, çabuk kullanım, kaleciye geri pas; rakip yarıda ceza sahasına orta, arka direğe orta, kanada pas, kısa pas, çabuk kullanım, uzaktan şut. Ceza sahası önündeki frikik şutunun seçenekleri: duvarın üstünden, kaleci köşesine, duvarın altından, kısa kullanım, ceza sahasına orta, sert vuruş. Duran topta hakem zarı atılmaz.
     Korner kendi zar tablosuyla oynanır: kırmızı zar topun nereye gittiğini (ön direk, arka direk, penaltı noktası, kısa korner, kaleci, kargaşa), beyaz zar ne olduğunu seçer. Topu forvet karşılar, karşısında rakip defans; Kafacı forvet varsa topu o karşılar, Hava hakimi defans varsa onu o karşılar.
     Yetenekler: 5–8★ oyuncunun bir, 9–10★ oyuncunun iki yeteneği var. Her yetenek maçta 2 kez kullanılır (Uçan kaleci 1 kez). Zarlar geldikten sonra yetenek sonucu değiştirecekse sana sorulur; önce saldıran, sonra savunan karar verir.
     Hakem de var: pozisyon sahada oynanır, şüpheli bir an varsa hakem kendi sarı zarını atar (iki taraf için de). Ara pası ya da uzun topla hücuma çıkarken 1 gelirse ofsayt. Güçler denkse ikili mücadelede 1 savunma faulü (ceza sahasında penaltı, atak iyi gidiyorsa avantaj), 6 hücum faulü. Faul olursa kart zarı yalnızca kartı belirler: savunma faulünde 5–6 sarı (penaltıda 6 kırmızı), hücum faulünde 6 sarı. Bazı goller VAR'a gider (kafa, arka direk, dönen top, kaleciyle temas): hakem zarı 1 gelirse gol iptal, 2–6 gol geçerli.
@@ -421,13 +422,13 @@ function prompt(m) {
   const [c, mk] = pair(m), you = m.pos === 0;
   if (duo()) {
     const a = m.pos, cl = (t) => (t ? 'r' : '');
-    const head = m.z === 4 ? `<b class="${cl(a)}">${tn(a)}</b> ${m.pen ? 'PENALTI' : 'şut'} çekiyor: ${esc(c.name)} ${R(c)}★ – kaleci ${esc(mk.name)} ${R(mk)}★`
-      : `<b class="${cl(a)}">${tn(a)}</b> topla, ${m.z === 3 && m.corner ? 'KORNER' : ZONE[m.z]}: ${esc(c.name)} ${R(c)}★ – karşısında ${esc(mk.name)} ${R(mk)}★`;
+    const head = m.z === 4 ? `<b class="${cl(a)}">${tn(a)}</b> ${m.pen ? 'PENALTI' : m.fkShot ? 'FRİKİK' : 'şut'} çekiyor: ${esc(c.name)} ${R(c)}★ – kaleci ${esc(mk.name)} ${R(mk)}★`
+      : `<b class="${cl(a)}">${tn(a)}</b> topla, ${m.z === 3 && m.corner ? 'KORNER' : m.sp ? 'SERBEST VURUŞ' : ZONE[m.z]}: ${esc(c.name)} ${R(c)}★ – karşısında ${esc(mk.name)} ${R(mk)}★`;
     return `<div class="who">${head}</div>${online() ? `<div class="turn">${a === ME() ? '<b>Sıra sende</b>' : `Sıra ${tn(a)} oyuncusunda`} · sen ${ME() === 0 ? 'mavisin' : 'kırmızısın'}</div>` : ''}`;
   }
   const head = m.z === 4
-    ? `${you ? '<b>Sen</b>' : '<span class="r">Rakip</span>'} ${m.pen ? 'PENALTI' : 'şut'} çekiyor: ${esc(c.name)} ${R(c)}★ – kaleci ${esc(mk.name)} ${R(mk)}★`
-    : `${you ? '<b>Top sende</b>' : '<span class="r">Top rakipte</span>'}, ${m.z === 3 && m.corner ? 'KORNER' : ZONE[m.z]}: ${esc(c.name)} ${R(c)}★ – karşısında ${esc(mk.name)} ${R(mk)}★`;
+    ? `${you ? '<b>Sen</b>' : '<span class="r">Rakip</span>'} ${m.pen ? 'PENALTI' : m.fkShot ? 'FRİKİK' : 'şut'} çekiyor: ${esc(c.name)} ${R(c)}★ – kaleci ${esc(mk.name)} ${R(mk)}★`
+    : `${you ? '<b>Top sende</b>' : '<span class="r">Top rakipte</span>'}, ${m.z === 3 && m.corner ? 'KORNER' : m.sp ? 'SERBEST VURUŞ' : ZONE[m.z]}: ${esc(c.name)} ${R(c)}★ – karşısında ${esc(mk.name)} ${R(mk)}★`;
   return `<div class="who">${head}</div>`;
 }
 // Hikâye: senaryo + sonuç + spiker; hesaplar "Defterde bak" içinde
@@ -449,8 +450,8 @@ function explain(V) {
   const next = { A: o.n === V.z ? 'top yine ' + ZONE[o.n] + ' bölgesinde' : 'top ' + ZONE[o.n] + ' bölgesine taşındı', KAL: 'top aynı bölgede kaldı, aynı takım tekrar atar',
     L: 'top rakibe geçti', SHOT: 'sıradaki zar şut zarı', USHOT: 'sıradaki zar uzaktan şut', FK: 'frikik', PEN: 'penaltı', KOR: 'korner', GOL: 'gol!',
     TUT: 'kaleci tuttu, top rakipte', TUTH: 'kaleci tuttu ve hızlı oyun başlattı', AUT: 'top auta çıktı, top rakipte', DIREK: 'direk! top hücumda kaldı' }[o.k] || Z.outText(o);
-  const t = V.tac, cats = r.corner ? Z.CORNER.cats : Z.ZONES[V.z].cats;
-  const first = t && t.reds.length > 1 && !r.corner ? `Kırmızı zarlar ${t.reds.join(' ve ')} geldi (${t.reds.map((v) => actName(V.z, v)).join(' / ')}). Seçim (${whoTxt(t.who)}): <b>${esc(actName(V.z, r.dice[0]))}</b>.`
+  const t = V.tac, cats = (r.tb || Z.ZONES[V.z]).cats;
+  const first = t && t.reds.length > 1 && !r.corner ? `Kırmızı zarlar ${t.reds.join(' ve ')} geldi (${t.reds.map((v) => actName(V.z, v, r.tb)).join(' / ')}). Seçim (${whoTxt(t.who)}): <b>${esc(actName(V.z, r.dice[0], r.tb))}</b>.`
     : `${esc(cap(zn))} bölgesinde kırmızı zar olayın türünü seçti: <b>${esc(r.cat)}</b>.`;
   return `<div class="why"><span class="mini red">${r.dice[0]}</span> ${first}
     <span class="mini">${r.dice[1]}</span> Beyaz zar satırı seçti: <b>${esc(r.title)}</b>. ${esc(why)} <b>Sonuç (${esc(whoTxt(V.att))}):</b> ${esc(next)}.${esc(nb)}</div>`;
@@ -460,7 +461,7 @@ function story(m) {
   if (!V) return `<div class="story"><p class="line">${esc(m.log[0].t)}</p><p class="muted">${online() && m.pos !== ME() ? 'Sıra rakipte, zar atmasını bekle.' : 'Zarlara dokun ya da düğmeye bas.'}</p></div>`;
   if (V.stage !== 'done') return `<div class="story"><p class="muted">${V.stage === 'roll' ? 'Zarlar yuvarlanıyor…' : esc(V.r.cat) + '…'}</p></div>`;
   const r = V.r, o = r.out, cls = o.k === 'GOL' ? 'goal' : Z.value(o, V.z) > V.z ? 'good' : Z.value(o, V.z) < 0 ? 'bad' : '';
-  const Zn = r.corner ? Z.CORNER : Z.ZONES[V.z], rows = Zn.t.slice((r.dice[0] - 1) * 6, r.dice[0] * 6), pd = r.dirs, same = pd && pd.a === pd.k;
+  const Zn = r.tb || (r.corner ? Z.CORNER : Z.ZONES[V.z]), rows = Zn.t.slice((r.dice[0] - 1) * 6, r.dice[0] * 6), pd = r.dirs, same = pd && pd.a === pd.k;
   const pdTxt = pd ? Z.penText(pd).replace(/^./, (ch) => ch.toUpperCase()) : '';
   const list = pd ? `<ol><li class="${same ? '' : 'hit'}">Farklı yer: kırmızı zar 1 ise aut, değilse gol</li><li class="${same ? 'hit' : ''}">Aynı yer: kırmızı zar + fark 4 ya da üstüyse gol, değilse kurtarış</li></ol>` : `<ol>${rows.map((t, j) => `<li class="${j === r.dice[1] - 1 ? 'hit' : ''}">${esc(t[0])}${t[1] !== '' ? ` <span class="req">[${req(t[1])}]</span> ✓ ${esc(outShort(t[2]))} / ✗ ${esc(outShort(t[3]))}` : ` → ${esc(outShort(t[2]))}`}</li>`).join('')}</ol>`;
   return `<div class="story"><div class="sc-t">${esc(r.title)}</div>${pd ? `<div class="line"><b>${esc(pdTxt)}.</b></div>` : ''}
@@ -600,7 +601,7 @@ async function flash(text, kind, ms) {
   el.textContent = text; el.setAttribute('class', 'flash on ' + (kind || '')); await wait(calm ? 300 : ms || 700);
   const e2 = document.getElementById('flash'); if (e2) e2.setAttribute('class', 'flash');
 }
-const KIND = { 'Ön direk': 'header', 'Arka direk': 'header', 'Penaltı noktası': 'header', 'Kısa korner': 'pass', 'Kaleci': 'header', 'Kargaşa': 'duel', 'Uzun top': 'long', 'Baskı altında': 'press', 'Top sürme': 'dribble', 'Kaleci oyunu': 'gk', 'Faul ve ikili mücadele': 'duel', 'Kısa pas': 'pass', 'Çalım': 'dribble', 'Faul': 'duel', 'Sert mücadele': 'duel', 'Ara pası': 'through', 'Kanat': 'wing', 'İkili mücadele': 'duel', 'Ceza sahası': 'box', 'Orta': 'wing', 'Olay': 'duel', 'Pas oyunu': 'pass', 'Uzaktan': 'longshot', 'Kafa': 'header', 'Karşı karşıya': 'oneone' };
+const KIND = { 'Kanada pas': 'wing', 'Çabuk kullanım': 'pass', 'Kaleciye geri pas': 'gk', 'Ceza sahasına orta': 'long', 'Arka direğe orta': 'long', 'Uzaktan şut': 'longshot', 'Kısa kullanım': 'pass', 'Ön direk': 'header', 'Arka direk': 'header', 'Penaltı noktası': 'header', 'Kısa korner': 'pass', 'Kaleci': 'header', 'Kargaşa': 'duel', 'Uzun top': 'long', 'Baskı altında': 'press', 'Top sürme': 'dribble', 'Kaleci oyunu': 'gk', 'Faul ve ikili mücadele': 'duel', 'Kısa pas': 'pass', 'Çalım': 'dribble', 'Faul': 'duel', 'Sert mücadele': 'duel', 'Ara pası': 'through', 'Kanat': 'wing', 'İkili mücadele': 'duel', 'Ceza sahası': 'box', 'Orta': 'wing', 'Olay': 'duel', 'Pas oyunu': 'pass', 'Uzaktan': 'longshot', 'Kafa': 'header', 'Karşı karşıya': 'oneone' };
 // Senaryoyu sahada oynatır (sonuç uygulanmadan önce)
 // Korner: oyuncular senaryonun yerine yığılır (ön direk, arka direk, penaltı noktası…), topu karşılayan oyuncu en öne geçer
 async function cornerCrowd(m, r, c, mk, P) {
@@ -628,7 +629,7 @@ async function playScene(m, r, c, mk, z, after) {
   const fwd = m.teams[a].filter((p) => p.pos === 'FWD' && !m.off[p.id]).sort((x, y) => y.star - x.star)[0] || c;
   const gk = Z.gk(m, 1 - a), ogk = Z.gk(m, a), o = r.out;
   // korner: oyuncular zaten yerinde, top bayraktan karşılayana gider; hücumdaki "Olay" ceza sahası içinde geçer (hakem orada penaltıya bakar)
-  const kind = corner ? 'corner' : z === 4 ? KIND[r.cat] || 'shot' : z === 3 && r.cat === 'Olay' ? 'box' : KIND[r.cat] || 'pass';
+  const kind = corner ? 'corner' : z === 4 ? (r.sp && r.cat !== 'Kısa kullanım' ? 'shot' : KIND[r.cat] || 'shot') : z === 3 && r.cat === 'Olay' ? 'box' : KIND[r.cat] || 'pass';
   const B = (x, y, ms, extra) => tween(Object.assign({ ball: P(x, y) }, extra || {}), ms);
   let hx = cx, hy = cy, holder = c;
   if (S.restart) { S.restart = null; await B(cx + 1.5, cy, calm ? 0 : 450); } // faul yerinden kullanılan top
@@ -716,8 +717,8 @@ function chart(m) {
   if (m.z === 4 && m.pen && !(S.busy && S.gridPen)) { const [c, mk] = pair(m); return `<p class="sum"><b>Penaltı:</b> atan ve kaleci köşeyi gizlice seçer, sonra zarlar atılır. Farklı yer: kırmızı zar 1 gelmedikçe gol. Aynı yer: kaleci avantajlı. Kaleci rastgele seçerse gol ihtimali yaklaşık %${Math.round(Z.penGoal(m, c, mk) * 100)}.</p>`; }
   const V = S.view, busy = !!(V && S.busy && S.grid);
   const z = busy ? V.z : m.z, g = busy ? S.grid : (S.grid = (() => { const [c, mk] = pair(m); return Z.grid(m, c, mk); })());
-  if (!busy) S.gridZ = m.z, S.gridYou = duo() || m.pos === 0, S.gridPen = false, S.gridKor = m.z === 3 && !!m.corner;
-  const you = S.gridYou, cats = S.gridPen ? Z.PEN_CATS : S.gridKor ? Z.CORNER.cats : Z.ZONES[S.gridZ].cats, hit = V && S.busy && !S.offer ? (V.stage === 'done' ? (V.r.dice[0] - 1) * 6 + V.r.dice[1] - 1 : -1) : -1;
+  if (!busy) S.gridZ = m.z, S.gridYou = duo() || m.pos === 0, S.gridPen = false, S.gridKor = m.z === 3 && !!m.corner, S.gridTB = Z.tableOf(m);
+  const you = S.gridYou, cats = S.gridPen ? Z.PEN_CATS : (S.gridTB || Z.ZONES[S.gridZ]).cats, hit = V && S.busy && !S.offer ? (V.stage === 'done' ? (V.r.dice[0] - 1) * 6 + V.r.dice[1] - 1 : -1) : -1;
   const row = !S.offer && V && S.busy && (V.stage !== 'roll' || V.redFixed) ? V.r.dice[0] - 1 : -1, offRows = S.offer && !S.offer.spin ? S.offer.reds.map((v) => v - 1) : null;
   const cnt = { g: 0, n: 0, b: 0 }, goals = g.filter((r) => r.out.k === 'GOL').length;
   const cells = g.map((r, i) => { const c = cls36(r, S.gridZ, you); cnt[c]++; return `<span class="ch ${c} ${hit === i ? 'cur' : ''} ${(row >= 0 && Math.floor(i / 6) !== row) || (offRows && !offRows.includes(Math.floor(i / 6))) ? 'dim' : ''}" id="c${i}">${r.out.k === 'GOL' ? '●' : ''}</span>`; });
@@ -930,19 +931,18 @@ const ACT = {
   3: ['Ceza sahasına dal', 'Çalım at', 'Orta yap', 'Defans arkasına koş', 'Paslaş', 'Uzaktan dene'],
   4: ['Plase vur', 'Sert vur', 'Kafayla vur', 'Kaleciye karşı git', 'Topu kalabalığa sok', 'Kaleciyi zorla'],
 };
-const actName = (z, red) => (ACT[z] && ACT[z][red - 1]) || Z.ZONES[z].cats[red - 1];
+const actName = (z, red, tb) => (tb && tb !== Z.ZONES[z] ? tb.cats[red - 1] : (ACT[z] && ACT[z][red - 1]) || Z.ZONES[z].cats[red - 1]); // duran top tablolarında satır adı zaten eylem
 function tacCards(m, c, mk, reds) {
-  const cats = Z.ZONES[m.z].cats;
+  const tb = Z.tableOf(m), cats = tb.cats, own = tb === Z.ZONES[m.z]; // duran top tablosunda satır adı zaten eylem
   return reds.map((r) => { const st = rowStat(m, c, mk, r);
-    return { id: 'r' + r, label: `${actName(m.z, r)}: ${st.a}, ${st.b}`,
-      html: `<span class="tc"><span class="mini red">${r}</span><b>${esc(actName(m.z, r))}</b><span class="tcs"><span class="g">${esc(st.a)}</span> · <span class="b">${esc(st.b)}</span> <span class="muted">· defterde ${r}. satır: ${esc(cats[r - 1])}</span></span></span>` }; });
+    return { id: 'r' + r, label: `${actName(m.z, r, tb)}: ${st.a}, ${st.b}`,
+      html: `<span class="tc"><span class="mini red">${r}</span><b>${esc(actName(m.z, r, tb))}</b><span class="tcs"><span class="g">${esc(st.a)}</span> · <span class="b">${esc(st.b)}</span>${own ? ` <span class="muted">· defterde ${r}. satır: ${esc(cats[r - 1])}</span>` : ''}</span></span>` }; });
 }
 const humanAtt = (m) => (online() ? m.pos === ME() : duo() || m.pos === 0);
-const FK_ROWS = { 1: [1, 4, 6], 2: [1, 4, 5], 3: [3, 5, 6] }; // serbest vuruşta: uzun top / kaleci / kısa pas · kısa pas / ara pası / kanat · orta / paslaş / uzaktan
 async function chooseRed(m, c, mk) { // dönüş: seçilen kırmızı zar (0 = taktik yok)
   if (!Z.tacOk(m)) return 0;
-  const fk = S.restart && m.z < 4 && !m.corner ? FK_ROWS[m.z] : null; // faulden sonra serbest vuruş: yalnızca duran topa uygun satırlar
-  const reds = Z.offer(m, fk).sort((x, y) => x - y); // online: iki telefonda aynı tohumdan aynı iki zar. Küçük zar solda ve üstte: defterdeki satır sırasıyla aynı
+  const fk = m.sp && m.z < 4 ? 'Serbest vuruş: ' : m.z === 4 && m.fkShot ? 'Frikik: ' : ''; // duran topta kendi tablosu
+  const reds = Z.offer(m).sort((x, y) => x - y); // online: iki telefonda aynı tohumdan aynı iki zar. Küçük zar solda ve üstte: defterdeki satır sırasıyla aynı
   S.offer = { reds, spin: !calm }; match();
   const mineNow = humanAtt(m), ts = mineNow ? 600 : 450;
   if (!calm) { rattle(ts); const iv = setInterval(() => document.querySelectorAll('.die.offer').forEach((e) => (e.innerHTML = pips(rnd()))), 70); await wait(ts); clearInterval(iv); }
@@ -952,7 +952,7 @@ async function chooseRed(m, c, mk) { // dönüş: seçilen kırmızı zar (0 = t
   let ch;
   if (online() && !mine) ch = await remoteOpt(opts, att, 'taktiğini seçiyor');
   else if (mine && pref.tac !== false) {
-    tip('taktik'); ch = await askUser(opts, null, `${fk ? 'Serbest vuruş: ' : ''}${duo() || online() ? m.names[att] + ', ' + (fk ? 'n' : 'n') : fk ? 'n' : 'N'}e yapacaksın?`, false, fk ? 'Duran top: zarlar yalnızca pas, uzun top, kanat ya da orta satırlarından gelir. Birini seç, sonra beyaz zar atılır.' : 'İki kırmızı zar geldi. Birini seç, sonra beyaz zar atılır.', true);
+    tip('taktik'); ch = await askUser(opts, null, `${fk}${duo() || online() ? m.names[att] + ', n' : fk ? 'n' : 'N'}e yapacaksın?`, false, fk ? 'Duran top: seçenekler serbest vuruş tablosundan. Birini seç, sonra beyaz zar atılır.' : 'İki kırmızı zar geldi. Birini seç, sonra beyaz zar atılır.', true);
     if (online()) sendOpt(ch);
   } else { ch = 'r' + Z.aiRed(m, c, mk, reds); if (online()) sendOpt(ch); else if (!calm) { S.offer.pick = +ch.slice(1); match(); await wait(mine ? 300 : 650); } }
   const red = ch && +ch.slice(1) && reds.includes(+ch.slice(1)) ? +ch.slice(1) : reds[0];

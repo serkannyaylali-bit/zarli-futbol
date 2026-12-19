@@ -92,6 +92,50 @@
     ['Olimpik gol denemesi', 4, 'GOL', 'TUT'], ['Ceza sahasında kargaşa', -1, 'SHOT', 'L1'], ['Seken top, kendi kalesine!', 3, 'GOL', 'KOR'],
     ['Kontra atağa yakalandı', '', 'L3+1'], ['Topu kaptılar, hızlı çıktılar', '', 'L2+1'], ['Uzaklaşan topa vole', 1, 'USHOT-1', 'L2'],
   ] };
+  // ---- Duran top tabloları (faulden sonra serbest vuruş ve frikik şutu). 'U' kodu bulunulan bölgeye göredir:
+  //  U1 = bir bölge ileri, U2 = iki bölge ileri (en fazla hücum bölgesi). Duran topta hakem zarı atılmaz.
+  const FK_BACK = { name: 'Serbest vuruş', cats: ['Kısa pas', 'Uzun top', 'Kanada pas', 'Ara pası', 'Çabuk kullanım', 'Kaleciye geri pas'], t: [
+    ['Kısa pasla oyunu kurdu', '', 'KAL'], ['Kısa pas, paslaşarak ilerledi', -1, 'U1', 'KAL'], ['Kısa pas, araya girdiler', -2, 'KAL', 'L2'],
+    ['Kısa pas, rakip pres yaptı', 0, 'KAL', 'L2'], ['Kısa pas, boş alana döndü', '', 'U1'], ['Duvar pasıyla çıktı', 1, 'U1+1', 'KAL'],
+    ['Uzun top forvete', 1, 'U2', 'L1'], ['Uzun top, defans kafayla uzaklaştırdı', '', 'L2'], ['Uzun top, forvet indirdi', 0, 'U2', 'L1'],
+    ['Uzun top çok uzun, auta gitti', '', 'L1'], ['Uzun top, seken topu kaptı', -1, 'U1+1', 'L2'], ['Uzun top, forvet arkaya sarktı', 2, 'U2+1', 'L1'],
+    ['Kanada açtı, kanat oyuncusu ilerledi', -1, 'U1', 'KAL'], ['Kanada pas taça çıktı', '', 'L2'], ['Kanada pas, bek bindirdi', 0, 'U1+1', 'KAL'],
+    ['Kanat oyuncusu çizgiye kadar gitti', 1, 'U2', 'L2'], ['Kanada pas, rakip kesti', '', 'L2'], ['Kanatta topu sakladı', '', 'KAL'],
+    ['Derine ara pası, forvet kaçtı', 2, 'U2+1', 'L1'], ['Ara pası, defans kesti', '', 'L1'], ['Ara pası, forvet yetişti', 1, 'U2', 'L1'],
+    ['Ara pası ofsayta takıldı', '', 'L1'], ['Ara pası orta sahaya', -1, 'U1', 'L2'], ['Boşluğa ara pası', 0, 'U2', 'KAL'],
+    ['Rakip dizilmeden çabuk kullandı', '', 'U1+1'], ['Çabuk kullandı, hakem tekrarlattı', '', 'KAL'], ['Çabuk kullandı, pas hatası', '', 'L2+1'],
+    ['Çabuk kullanım, kontrayı başlattı', 1, 'U2', 'KAL'], ['Çabuk kullandı, topu kaptırdı', -1, 'KAL', 'L2'], ['Çabuk kullandı, boştaki adama', 0, 'U1+1', 'L2'],
+    ['Kaleciye geri pas, oyunu yeniden kurdu', '', 'KAL'], ['Kaleci uzun vurdu', 0, 'U1', 'L2'], ['Geri pas, kaleci baskı altında', 'K3', 'KAL', 'L3'],
+    ['Kaleci kısa kullandı, sakin çıkış', '', 'KAL'], ['Kaleciyle oyunu kurdu, rakip yerleşti', '', 'KAL'], ['Kaleci boştaki beki buldu', -1, 'U1', 'KAL'],
+  ] };
+  const FK_FWD = { name: 'Serbest vuruş', cats: ['Ceza sahasına orta', 'Arka direğe orta', 'Kanada pas', 'Kısa pas', 'Çabuk kullanım', 'Uzaktan şut'], t: [
+    ['Ortaya kafa vuruşu', 0, 'SHOT+1', 'L1'], ['Orta, defans uzaklaştırdı', '', 'L2'], ['Orta, kaleci çıkıp aldı', '', 'L1'],
+    ['Orta, seken top', -1, 'SHOT', 'KAL'], ['Orta, ceza sahasında kargaşa', 0, 'SHOT', 'KOR'], ['Orta kornere sekti', '', 'KOR'],
+    ['Arka direkte boş kaldı', 1, 'SHOT+2', 'L1'], ['Arka direkte geri kafa', 0, 'SHOT+1', 'L1'], ['Orta uzun kaldı, auta gitti', '', 'L1'],
+    ['Arka direkte ikili mücadele', -1, 'SHOT', 'L2'], ['Arka direkte kafa, kaleci kontrol etti', '', 'L1'], ['Arka direğe orta kornere çelindi', '', 'KOR'],
+    ['Kanada pas, orta açtı', 0, 'SHOT', 'L2'], ['Kanat oyuncusu çizgiye indi', '', 'KAL'], ['Kanada pas, korner kazandı', '', 'KOR'],
+    ['Kanada pas, topu kaptırdı', -1, 'KAL', 'L2'], ['Kanattan içe kat etti', 1, 'SHOT', 'KAL'], ['Kanada pas taça çıktı', '', 'L2'],
+    ['Kısa pas, duvarın yanından şut', 1, 'USHOT', 'L2'], ['Kısa pasla topu sakladı', '', 'KAL'], ['Kısa pas, paslaşarak ceza sahasına', 1, 'SHOT', 'KAL'],
+    ['Kısa pas, araya girdiler', -1, 'KAL', 'L2+1'], ['Kısa pas, geri döndü', '', 'KAL'], ['Kısa pas, boştaki adam', 0, 'SHOT', 'KAL'],
+    ['Çabuk kullandı, defans dağınık', '', 'SHOT+1'], ['Çabuk kullandı, hakem tekrarlattı', '', 'KAL'], ['Çabuk kullandı, topu kaptırdı', '', 'L2+1'],
+    ['Çabuk kullanıp forvete verdi', 1, 'SHOT+1', 'L1'], ['Çabuk kullandı, korner kazandı', '', 'KOR'], ['Çabuk kullandı, ofsayt', '', 'L1'],
+    ['Uzaktan şut duvara çarptı', '', 'KOR'], ['Uzaktan şut', 0, 'USHOT', 'L1'], ['Uzaktan sert vuruş', 1, 'USHOT+1', 'L1'],
+    ['Uzaktan şut auta gitti', '', 'L1'], ['Uzaktan şut, kaleci kontrol etti', '', 'L1'], ['Uzaktan plase', 2, 'USHOT+1', 'L1'],
+  ] };
+  const FRIKIK = { name: 'Frikik', cats: ['Duvarın üstünden', 'Kaleci köşesine', 'Duvarın altından', 'Kısa kullanım', 'Ceza sahasına orta', 'Sert vuruş'], t: [
+    ['Duvarın üstünden ağlara!', 1, 'GOL', 'TUT'], ['Duvarın üstünden, üst direk', '', 'DIREK'], ['Duvar yükseldi, top sekti', '', 'KOR'],
+    ['Top üstten auta gitti', '', 'AUT'], ['Kaleci uçtu, kornere çeldi', '', 'KOR'], ['Köşeye kıvrıldı', 0, 'GOL', 'TUT'],
+    ['Kaleci köşesine plase', 0, 'GOL', 'TUT'], ['Kaleci yerinde', '', 'TUT'], ['Kaleci köşesine sert', 1, 'GOL', 'KOR'],
+    ['Kaleci ters köşede kaldı', -1, 'GOL', 'TUT'], ['Yan direk!', '', 'DIREK'], ['Kaleci yumrukladı', '', 'KOR'],
+    ['Duvar zıpladı, top altından geçti!', 0, 'GOL', 'TUT'], ['Yerden şut duvara çarptı', '', 'KOR'], ['Yerden şut, kaleci tuttu', '', 'TUT'],
+    ['Altından sürpriz şut', 1, 'GOL', 'AUT'], ['Duvar topu kesti, kontra', '', 'L2+1'], ['Yerden şut auta gitti', '', 'AUT'],
+    ['Kısa kullanım, boştaki adam vurdu', 0, 'SHOT', 'TUT'], ['Kısa kullanım, duvarı geçti', 1, 'SHOT+1', 'L2'], ['Kısa kullanım, topu kaptırdı', '', 'L2+1'],
+    ['Kısa kullanım, ceza sahasına pas', 1, 'SHOT+1', 'KOR'], ['Kısa kullanım, uzaktan vurdu', '', 'SHOT-1'], ['Kısa kullanım, rakip araya girdi', -1, 'KOR', 'L2'],
+    ['Ortaya kafa, gol!', 2, 'GOL', 'TUT'], ['Orta, kafa vuruşu', 0, 'SHOT+1', 'L1'], ['Orta, kaleci çıkıp aldı', '', 'TUT'],
+    ['Orta kornere sekti', '', 'KOR'], ['Orta, defans uzaklaştırdı', '', 'L2'], ['Orta, arka direkte boş', 1, 'SHOT+2', 'AUT'],
+    ['Füze gibi frikik!', 1, 'GOL', 'KOR'], ['Sert vuruş duvara çarptı', '', 'KOR'], ['Sert vuruş üstten auta', '', 'AUT'],
+    ['Sert vuruş, kaleci çeldi', '', 'KOR'], ['Sert vuruş, kaleci tutamadı', 0, 'GOL', 'TUTH'], ['Sert vuruş üst direkte', '', 'DIREK'],
+  ] };
   const OUT_TR = {
     A1: 'Savunmada kaldı', A2: 'Orta sahaya çıktı', A3: 'Hücuma çıktı', KAL: 'Top bölgede kaldı', L1: 'Top rakibe geçti (rakip savunmada)',
     L2: 'Top rakibe geçti (orta sahada)', L3: 'Top rakibe geçti (rakip hücumda!)', SHOT: 'Şut pozisyonu', USHOT: 'Uzaktan şutu kendisi çekecek',
@@ -265,8 +309,11 @@
     const mm = main.match(/^([A-Z]+?)(\d?)([+-]\d)?$/);
     return { k: mm[1], n: mm[2] ? +mm[2] : 0, b: mm[3] ? +mm[3] : 0, card: card || null, code };
   }
+  // Hangi tablo: korner, frikik şutu, serbest vuruş (faulden sonra) ya da bölgenin kendi tablosu
+  const tableOf = (m) => (m.z === 3 && m.corner ? CORNER : m.z === 4 && m.fkShot && !m.pen ? FRIKIK : m.sp && m.z < 4 ? (m.z === 3 ? FK_FWD : FK_BACK) : ZONES[m.z]);
+  const rel = (o, z) => { if (o.k !== 'U') return o; const n = Math.min(3, z + o.n); return n === z && !o.b ? parse('KAL') : parse('A' + n + (o.b ? (o.b > 0 ? '+' : '') + o.b : '')); };
   function evaluate(m, c, mk, red, white, adj) {
-    const z = m.z, me = m.pos, op = 1 - me, kor = z === 3 && !!m.corner, TB = kor ? CORNER : ZONES[z], sc = TB.t[(red - 1) * 6 + (white - 1)];
+    const z = m.z, me = m.pos, op = 1 - me, kor = z === 3 && !!m.corner, TB = tableOf(m), sc = TB.t[(red - 1) * 6 + (white - 1)];
     const [title, chk, okc, failc] = sc;
     const cap = z === 4 ? SHOT_CAP : STAR_CAP, starG = Math.max(-cap, Math.min(cap, (R(c) - R(mk)) / 2));
     const man = z === 4 ? 0 : Math.max(-2, Math.min(2, onPitch(m, me).length - onPitch(m, op).length)); // kırmızı kart: eksik oyuncu başına ±1
@@ -285,8 +332,8 @@
     else if (chk === 'E3') { const o = line(m, me, c.pos).find((p) => p !== c); pass = !!o && R(o) >= 6; chkTxt = `takım arkadaşı ${o ? R(o) + '★' : 'yok'}, gereken 6★`; }
     else if (chk[0] === 'K') { const k = gk(m, me), n = +chk[1]; pass = R(k) >= 2 * n; chkTxt = `kalecin ${R(k)}★, gereken ${2 * n}★`; }
     else if (chk === 'F0') { const f = best(line(m, me, 'FWD')), d = best(line(m, op, 'DEF')); pass = R(f) >= R(d); chkTxt = `forvetin ${R(f)}★, rakip defans ${R(d)}★`; }
-    const out = parse(pass ? okc : failc), note = '', uses = [];
-    return { dice: [red, white], title, cat: TB.cats[red - 1], chk, pass, chkTxt, out, note, uses, adj, g, corner: kor };
+    const out = rel(parse(pass ? okc : failc), z), note = '', uses = [];
+    return { dice: [red, white], title, cat: TB.cats[red - 1], chk, pass, chkTxt, out, note, uses, adj, g, corner: kor, tb: TB, sp: TB === FK_BACK || TB === FK_FWD || TB === FRIKIK ? TB.name : null };
   }
 
   // ---- Taktik: iki kırmızı zar atılır, saldıran birini seçer (penaltı ve korner hariç; çift gelirse seçim yok)
@@ -476,7 +523,7 @@
       if (yd === undefined) return { need: 'yd', kind: 'var', why };
       return yd <= REF.var ? { d: yd, call: 'var_iptal', out: 'L1', why } : { d: yd, call: 'var_gol', why };
     }
-    if (z === 4 || m.corner || o.card || ['FK', 'PEN', 'GOL'].includes(o.k)) return null;
+    if (z === 4 || m.corner || m.sp || o.card || ['FK', 'PEN', 'GOL'].includes(o.k)) return null; // duran topta hakem zarı yok
     if (/faul|ofsayt|avantaj|frikik|penaltı|kart|müdahale|temiz/i.test(r.title)) return null; // senaryoda hakem kararı zaten var
     const fwdPass = OFF_CATS.has(r.cat) && ((o.k === 'A' && o.n === 3 && z < 3) || (o.k === 'SHOT' && z >= 2));
     if (fwdPass) {
@@ -534,7 +581,7 @@
     r.uses.forEach(([p, k]) => use(m, p, k));
     const who = m.names ? m.names[me] : me === 0 ? 'Sen' : 'Bilgisayar';
     const chk = r.chkTxt ? ` [${r.chkTxt} ${r.pass ? '✓' : '✗'}]` : '';
-    let text = `${who}${z === 4 ? (m.pen ? ' · PENALTI' : ' · ŞUT') : ''}: ${c.name} ${r.dice[0]}·${r.dice[1]} ${r.title}${chk} → ${outText(o)}${r.note ? ' · ' + r.note : ''}`;
+    let text = `${who}${z === 4 ? (m.pen ? ' · PENALTI' : r.sp ? ' · FRİKİK' : ' · ŞUT') : r.sp ? ' · SERBEST VURUŞ' : ''}: ${c.name} ${r.dice[0]}·${r.dice[1]} ${r.title}${chk} → ${outText(o)}${r.note ? ' · ' + r.note : ''}`;
     if (o.card === 'SARI') text += card(m, mk);
     if (o.card === 'KSARI') text += card(m, c);
     if (ref) {
@@ -556,7 +603,7 @@
       case 'SHOT': m.z = 4; m.bonus = o.b; shooter = z === 3 ? c : null; cls = 'good'; break;
       case 'USHOT': m.z = 4; m.bonus = o.b; shooter = c; cls = 'good'; break;
       case 'FK': {
-        shooter = best(line(m, me, 'FWD')); m.z = 4; m.bonus = z === 3 ? -1 : -2; cls = 'good';
+        shooter = best(line(m, me, 'FWD')); m.z = 4; m.bonus = z === 3 ? 0 : -1; cls = 'good'; // frikik tablosundan çekilir
         text += ` · frikiği ${shooter.name} kullanacak`; break;
       }
       case 'PEN': m.z = 4; m.bonus = 3; m.pen = true; shooter = best(line(m, me, 'FWD')); cls = 'good'; text += ` · penaltıyı ${shooter.name} kullanacak`; break;
@@ -574,6 +621,10 @@
       case 'DIREK': m.z = 3; m.last = [null, null]; break;
     }
     m.shooter = shooter;
+    // Faulden sonra serbest vuruş: top kazanan takım sıradaki atışı duran top tablosundan oynar
+    const foul = (ref && ['faul', 'hucum_faulu'].includes(ref.call)) || (/faul/i.test(r.title) && ['A', 'KAL', 'L'].includes(o.k));
+    m.sp = foul && m.z < 4 ? (m.z === 3 ? 'ileri' : 'geri') : null;
+    m.fkShot = o.k === 'FK';
     m.corner = o.k === 'KOR'; // sıradaki atış korner: top köşe bayrağından gelir (sahada çizim için)
     m.shotFrom = m.z === 4 ? shotSpot(o) : null;
     say(m, text, cls);
@@ -586,7 +637,7 @@
   function endCheck(m, live) {
     if (m.tick === TICKS / 2) {
       m.stop = 0; // uzatma ikinci yarıdaki duraksamalara göre
-      m.pos = 1 - m.kick; m.z = 2; m.bonus = 0; m.shooter = null; m.pen = false; m.last = [null, null];
+      m.pos = 1 - m.kick; m.z = 2; m.bonus = 0; m.shooter = null; m.pen = false; m.last = [null, null]; m.sp = null; m.fkShot = false; m.corner = false;
       say(m, `İlk yarı bitti: ${m.g[0]}–${m.g[1]}. İkinci yarıyı ${m.names ? m.names[m.pos] : m.pos === 0 ? 'sen' : 'bilgisayar'} başlatıyor.`, 'half');
     }
     if (m.tick === TICKS && m.extra === undefined) {
@@ -657,5 +708,5 @@
 
   root.ZF = { setRng: (seed) => { RNG = seed == null ? Math.random : seedRng(seed); DRAWS = 0; }, draws: () => DRAWS, d6, ZONES, OUT_TR, SKILLS, LIMIT, fixSkills, POS, POS_TR, NEED, BUDGET, TICKS, STRATS, setPrice: (p) => (PRICE = p), setCap: (c, sc) => { STAR_CAP = c; if (sc) SHOT_CAP = sc; },
     makePlayer, makePool, aiDraft, setTaken, makeList, stratByName, R, judge, REF, newMatch, carriers, markers, roll, attOptions, defOptions, applyOption, aiChoose, commit, commitShot: commit,
-    kediAvailable, useKedi, preview, grid, minute, CORNER, PEN_DIRS, PEN_CATS, aiPenDir, penText, penGoal, autoPlay, PRICE: () => PRICE, aiCarrier, aiMarker, PAIR, left, has, gk, outText, value, TAC, tacOk, offer, rowEV, aiRed };
+    kediAvailable, useKedi, preview, grid, minute, CORNER, FK_BACK, FK_FWD, FRIKIK, tableOf, PEN_DIRS, PEN_CATS, aiPenDir, penText, penGoal, autoPlay, PRICE: () => PRICE, aiCarrier, aiMarker, PAIR, left, has, gk, outText, value, TAC, tacOk, offer, rowEV, aiRed };
 })(typeof window !== 'undefined' ? window : globalThis);
