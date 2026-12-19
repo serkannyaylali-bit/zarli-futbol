@@ -109,6 +109,7 @@ summary{cursor:pointer;color:var(--ink);min-height:36px;font-size:19px}
 .die.red i{background:#fff}
 .die .q{grid-area:1/1/4/4;place-self:center;font:800 30px/1 system-ui,sans-serif;color:#1a1a1a;opacity:.45}.die.red .q{color:#fff;opacity:.7}
 .field .ycard{fill:#ffd400;stroke:#8a6d00;stroke-width:.25}
+.spec{color:var(--green)}
 .die.spin{animation:shake .12s linear infinite}
 @keyframes shake{0%{transform:rotate(-14deg) translateY(-4px)}50%{transform:rotate(12deg) translateY(2px)}100%{transform:rotate(-14deg) translateY(-4px)}}
 .dl{text-align:center;font-size:15px;color:var(--pencil)}
@@ -337,9 +338,10 @@ function resultKeys(r, z, m, scorer, before, after) {
   if (/Maç bitti/.test(after)) k.push('mac_bitti');
   return k;
 }
-const skillTxt = (p, m) => p.skills.length ? p.skills.map((k) => {
+const specTxt = (p) => (p.spec && Z.SPECS[p.spec] ? `<b class="spec">${esc(p.spec)} ${Z.specVal(p) === 1 ? '+1' : '+½'}</b>: ${esc(Z.SPECS[p.spec].d)}` : '');
+const skillTxt = (p, m) => [specTxt(p)].concat(p.skills.length ? p.skills.map((k) => {
   const lim = Z.LIMIT[k]; return `${esc(k)}${m && lim ? ` (${Z.left(m, p, k)}/${lim})` : ''}: ${esc(Z.SKILLS[p.pos][k])}`;
-}).join('<br>') : 'Yetenek yok';
+}) : p.spec ? [] : ['Yetenek yok']).filter(Boolean).join('<br>');
 
 // ---------- Transfer listesi
 const spent = () => S.picks.reduce((t, p) => t + p.price, 0);
@@ -362,6 +364,7 @@ function market() {
     Penaltıda atan ve kaleci birbirini görmeden köşe seçer (sol, orta, sağ). Farklı yer seçilirse kırmızı zar 1 gelmedikçe gol. Aynı yer seçilirse kaleci avantajlı: kırmızı zar + güç farkı 4'e ulaşırsa yine gol, yoksa kurtarış.
     Faulden sonraki serbest vuruş da kendi tablosuyla oynanır: kendi yarında kısa pas, uzun top, kanada pas, ara pası, çabuk kullanım, kaleciye geri pas; rakip yarıda ceza sahasına orta, arka direğe orta, kanada pas, kısa pas, çabuk kullanım, uzaktan şut. Ceza sahası önündeki frikik şutunun seçenekleri: duvarın üstünden, kaleci köşesine, duvarın altından, kısa kullanım, ceza sahasına orta, sert vuruş. Duran topta hakem zarı atılmaz.
     Korner kendi zar tablosuyla oynanır: kırmızı zar topun nereye gittiğini (ön direk, arka direk, penaltı noktası, kısa korner, kaleci, kargaşa), beyaz zar ne olduğunu seçer. Topu forvet karşılar, karşısında rakip defans; Kafacı forvet varsa topu o karşılar, Hava hakimi defans varsa onu o karşılar.
+    Uzmanlık: bazı oyuncular Pasör (pas, ara pası, kanat, uzun top, orta), Mücadeleci (sert mücadele, ikili mücadele, baskı altında) ya da Çalımcı (çalım, top sürme, ceza sahasına dalma). Top uzmanın ayağındayken kırmızı zar onun satırını seçerse güç farkına +½ eklenir, 8★ ve üstüyse +1. Mücadeleci savunmacı mücadele satırlarında rakibinden aynı kadar düşürür. Taktik kartlarında uzmanlık yeşil yazıyla görünür.
     Yetenekler: 5–8★ oyuncunun bir, 9–10★ oyuncunun iki yeteneği var. Her yetenek maçta 2 kez kullanılır (Uçan kaleci 1 kez). Zarlar geldikten sonra yetenek sonucu değiştirecekse sana sorulur; önce saldıran, sonra savunan karar verir.
     Hakem de var: pozisyon sahada oynanır, şüpheli bir an varsa hakem kendi sarı zarını atar (iki taraf için de). Ara pası ya da uzun topla hücuma çıkarken 1 gelirse ofsayt. Güçler denkse ikili mücadelede 1 savunma faulü (ceza sahasında penaltı, atak iyi gidiyorsa avantaj), 6 hücum faulü. Faul olursa kart zarı yalnızca kartı belirler: savunma faulünde 5–6 sarı (penaltıda 6 kırmızı), hücum faulünde 6 sarı. Bazı goller VAR'a gider (kafa, arka direk, dönen top, kaleciyle temas): hakem zarı 1 gelirse gol iptal, 2–6 gol geçerli.
     Kırmızı kart gören takım sahadaki her atışta −1 ile oynar. İkinci yarıdaki her 2 duraksama (faul, penaltı, kart) maç sonuna 1 dakika uzatma (1 atış) ekler (en fazla 5). Uzatma dolduğunda atak sürüyorsa hakem bekler: top rakibe geçince, gol, aut, taç ya da ofsayt olunca son düdük çalar (en fazla 4 dakika daha).</p></details>
@@ -769,7 +772,7 @@ function endBox(m) {
     <div class="row"><button class="btn" id="again">Rövanş</button><button class="btn ghost" id="newm">Yeni transfer listesi</button></div></div>`;
 }
 function roster(m, t, title, cls) {
-  return `<div><b class="${cls}">${title}</b><ul>${m.teams[t].map((p) => `<li>${Z.POS_TR[p.pos].slice(0, 3)}. ${R(p)}★ ${S.editing === p.id ? `<input class="reni" id="reni" value="${esc(p.name)}" maxlength="24" aria-label="Futbolcu adı">` : `<button class="ren" data-ren="${p.id}">${esc(p.name)} ✎</button>`}${m.off[p.id] ? ' (kırmızı kart)' : m.cards[p.id] ? ' (sarı kart)' : ''}<br><span class="muted">${p.skills.map(esc).join(', ')}</span></li>`).join('')}</ul></div>`;
+  return `<div><b class="${cls}">${title}</b><ul>${m.teams[t].map((p) => `<li>${Z.POS_TR[p.pos].slice(0, 3)}. ${R(p)}★ ${S.editing === p.id ? `<input class="reni" id="reni" value="${esc(p.name)}" maxlength="24" aria-label="Futbolcu adı">` : `<button class="ren" data-ren="${p.id}">${esc(p.name)} ✎</button>`}${m.off[p.id] ? ' (kırmızı kart)' : m.cards[p.id] ? ' (sarı kart)' : ''}<br><span class="muted">${p.spec ? `<b class="spec">${esc(p.spec)} ${Z.specVal(p) === 1 ? '+1' : '+½'}</b>${p.skills.length ? ', ' : ''}` : ''}${p.skills.map(esc).join(', ')}</span></li>`).join('')}</ul></div>`;
 }
 // ---------- Rehber: ilk maçta 3 adımlık tanıtım + her konuda bir kez çıkan ipuçları
 const INTRO = [
@@ -936,7 +939,7 @@ function tacCards(m, c, mk, reds) {
   const tb = Z.tableOf(m), cats = tb.cats, own = tb === Z.ZONES[m.z]; // duran top tablosunda satır adı zaten eylem
   return reds.map((r) => { const st = rowStat(m, c, mk, r);
     return { id: 'r' + r, label: `${actName(m.z, r, tb)}: ${st.a}, ${st.b}`,
-      html: `<span class="tc"><span class="mini red">${r}</span><b>${esc(actName(m.z, r, tb))}</b><span class="tcs"><span class="g">${esc(st.a)}</span> · <span class="b">${esc(st.b)}</span>${own ? ` <span class="muted">· defterde ${r}. satır: ${esc(cats[r - 1])}</span>` : ''}</span></span>` }; });
+      html: `<span class="tc"><span class="mini red">${r}</span><b>${esc(actName(m.z, r, tb))}${Z.specOn(c, cats[r - 1]) ? ` <span class="spec">· ${esc(c.spec)} ${Z.specVal(c) === 1 ? '+1' : '+½'}</span>` : ''}${mk && mk.spec === 'Mücadeleci' && Z.specOn(mk, cats[r - 1]) ? ` <span class="b">· rakip Mücadeleci</span>` : ''}</b><span class="tcs"><span class="g">${esc(st.a)}</span> · <span class="b">${esc(st.b)}</span>${own ? ` <span class="muted">· defterde ${r}. satır: ${esc(cats[r - 1])}</span>` : ''}</span></span>` }; });
 }
 const humanAtt = (m) => (online() ? m.pos === ME() : duo() || m.pos === 0);
 async function chooseRed(m, c, mk) { // dönüş: seçilen kırmızı zar (0 = taktik yok)

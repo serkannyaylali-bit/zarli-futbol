@@ -150,6 +150,25 @@
     MID: { Maestro: 'Zarlardan birini 1 artırır ya da azaltır', Motor: '"Top bölgede kaldı"yı hücuma çıkışa çevirir', Pres: 'Rakibin "bölgede kaldı"sını top kaybına çevirir' },
     FWD: { Bitirici: 'Şut kontrolüne +1 (penaltıda da)', 'Hızlı': 'Hücumdaki top kaybını yeniden attırır', 'Kafacı': 'Kornerde topu o karşılar, kontrolüne +2' },
   };
+  // ---- Uzmanlık: oyuncunun iyi olduğu satırlar (kırmızı zarın seçtiği olay türü). Taşıyan uzmansa o satırda güç farkına
+  //  8★ ve üstü +1, altı +½ eklenir. Mücadeleci savunmacı ikili mücadele satırlarında rakibinden aynı kadar düşürür.
+  const SPECS = {
+    'Pasör': { d: 'Pas satırlarında (kısa pas, ara pası, kanat, uzun top, orta, paslaş) güç farkına +½, 8★ ve üstüyse +1',
+      cats: ['Kısa pas', 'Ara pası', 'Kanat', 'Uzun top', 'Orta', 'Pas oyunu', 'Kanada pas', 'Ceza sahasına orta', 'Arka direğe orta'] },
+    'Mücadeleci': { d: 'Mücadele satırlarında (sert mücadele, ikili mücadele, baskı altında) +½, 8★ ve üstüyse +1; savunurken rakibe aynı kadar eksi',
+      cats: ['Sert mücadele', 'İkili mücadele', 'Faul ve ikili mücadele', 'Baskı altında'] },
+    'Çalımcı': { d: 'Çalım, top sürme ve ceza sahasına dalmada +½, 8★ ve üstüyse +1', cats: ['Çalım', 'Top sürme', 'Ceza sahası'] },
+  };
+  const SPEC_W = { DEF: [['Mücadeleci', 5], ['Pasör', 4], ['Çalımcı', 1]], MID: [['Pasör', 5], ['Mücadeleci', 3], ['Çalımcı', 2]], FWD: [['Çalımcı', 5], ['Pasör', 3], ['Mücadeleci', 2]] };
+  const pickSpec = (pos, r) => { const w = SPEC_W[pos]; if (!w || r() < 0.4) return null; let x = r() * w.reduce((t, q) => t + q[1], 0); for (const [k, v] of w) { if ((x -= v) < 0) return k; } return w[0][0]; };
+  // Listedeki futbolcuların uzmanlığı oyun tarzına göre (listede olmayan: uzmanlık yok)
+  const SPEC_OF = {
+    'Alpay Özalan': 'Mücadeleci', 'Bülent Korkmaz': 'Mücadeleci', 'Merih Demiral': 'Mücadeleci', 'Abdülkerim Bardakcı': 'Mücadeleci', 'Gökhan Gönül': 'Mücadeleci', 'Servet Çetin': 'Mücadeleci', 'Emre Aşık': 'Mücadeleci', 'Ozan Kabak': 'Mücadeleci', 'Ümit Davala': 'Mücadeleci', 'Tayfur Havutçu': 'Mücadeleci', 'İsmail Yüksek': 'Mücadeleci', 'Mehmet Topal': 'Mücadeleci', 'Salih Özcan': 'Mücadeleci', 'Berkan Kutlu': 'Mücadeleci', 'Burak Yılmaz': 'Mücadeleci', 'Barış Alper Yılmaz': 'Mücadeleci', 'Cenk Tosun': 'Mücadeleci',
+    'Ogün Temizkanoğlu': 'Pasör', 'Fatih Akyel': 'Pasör', 'Zeki Çelik': 'Pasör', 'Hakan Balta': 'Pasör', 'Hasan Ali Kaldırım': 'Pasör', 'Caner Erkin': 'Pasör', 'Hakan Çalhanoğlu': 'Pasör', 'Emre Belözoğlu': 'Pasör', 'Tugay Kerimoğlu': 'Pasör', 'Orkun Kökçü': 'Pasör', 'Okan Buruk': 'Pasör', 'Selçuk İnan': 'Pasör', 'İrfan Can Kahveci': 'Pasör', 'Oğuzhan Özyakup': 'Pasör', 'Enes Ünal': 'Pasör',
+    'Ferdi Kadıoğlu': 'Çalımcı', 'Arda Güler': 'Çalımcı', 'Arda Turan': 'Çalımcı', 'Sergen Yalçın': 'Çalımcı', 'Kenan Yıldız': 'Çalımcı', 'Yıldıray Baştürk': 'Çalımcı', 'Kerem Aktürkoğlu': 'Çalımcı', 'Gökdeniz Karadeniz': 'Çalımcı', 'Nihat Kahveci': 'Çalımcı', 'Hami Mandıralı': 'Çalımcı', 'Hasan Şaş': 'Çalımcı', 'Semih Kılıçsoy': 'Çalımcı', 'Cengiz Ünder': 'Çalımcı',
+  };
+  const specVal = (p) => (R(p) >= 8 ? 1 : 0.5);
+  const specOn = (p, cat) => !!(p && p.spec && SPECS[p.spec] && SPECS[p.spec].cats.includes(cat));
   const LIMIT = {}; Object.values(SKILLS).forEach((g) => Object.keys(g).forEach((k) => (LIMIT[k] = 2)));
   LIMIT['Uçan kaleci'] = 1; // kaleci her şutta oyunda: 2 hakla tek başına bir yıldızdan fazla değer katıyordu (sim)
   // Eski kayıtlardaki (sezon, online) yetenek adlarını yenilere çevirir
@@ -202,7 +221,7 @@
     const pool = Object.keys(SKILLS[pos]);
     const sk = skills ? skills.slice() : [];
     while (!skills && sk.length < n && pool.length) sk.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-    return { id: 'p' + (++uid).toString(36) + Math.random().toString(36).slice(2, 7), pos, star, skills: sk, price: PRICE[pos][star], name: realName(pos, star, used || taken) };
+    return { id: 'p' + (++uid).toString(36) + Math.random().toString(36).slice(2, 7), pos, star, skills: sk, spec: pickSpec(pos, Math.random), price: PRICE[pos][star], name: realName(pos, star, used || taken) };
   }
   const cheapest = (pool) => POS.reduce((t, p) => t + pool.filter((x) => x.pos === p).map((x) => x.price).sort((a, b) => a - b).slice(0, NEED[p]).reduce((a, b) => a + b, 0), 0);
   function makePool() {
@@ -257,7 +276,7 @@
     POS.forEach((pos) => TR_LIST[pos].forEach(([name, g], i) => {
       const r = seeded(name), n = g <= 4 ? 0 : g <= 8 ? 1 : 2, opts = Object.keys(SKILLS[pos]), sk = [];
       while (sk.length < n && opts.length) sk.push(opts.splice(Math.floor(r() * opts.length), 1)[0]);
-      out.push({ id: 'c' + pos + i, pos, r: g, star: g / 2, skills: sk, price: price10(pos, g), name });
+      out.push({ id: 'c' + pos + i, pos, r: g, star: g / 2, skills: sk, spec: SPEC_OF[name] || null, price: price10(pos, g), name });
     }));
     return out.sort((a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || b.star - a.star || b.price - a.price);
   }
@@ -317,7 +336,8 @@
     const [title, chk, okc, failc] = sc;
     const cap = z === 4 ? SHOT_CAP : STAR_CAP, starG = Math.max(-cap, Math.min(cap, (R(c) - R(mk)) / 2));
     const man = z === 4 ? 0 : Math.max(-2, Math.min(2, onPitch(m, me).length - onPitch(m, op).length)); // kırmızı kart: eksik oyuncu başına ±1
-    const g = starG + m.bonus + adj + man;
+    const cat = TB.cats[red - 1], sA = z < 4 && specOn(c, cat) ? specVal(c) : 0, sD = z < 4 && mk.spec === 'Mücadeleci' && specOn(mk, cat) ? specVal(mk) : 0, spc = sA - sD; // uzmanlık
+    const g = starG + m.bonus + adj + man + spc;
     let pass = null, chkTxt = '';
     if (chk === '') pass = true;
     else if (typeof chk === 'number') {
@@ -327,13 +347,15 @@
       if (m.bonus) parts.push(`bonus ${sg(m.bonus)}`);
       if (man) parts.push(`${man > 0 ? 'sayı üstünlüğü' : 'eksik oyuncu'} ${sg(man)}`);
       if (adj) parts.push(`yetenek ${sg(adj)}`);
+      if (sA) parts.push(`${c.spec} ${sg(sA)}`);
+      if (sD) parts.push(`rakip ${mk.spec} ${sg(-sD)}`);
       chkTxt = `fark ${sg(g)} [${parts.join(', ')}], gereken ${sg(chk)}${half ? ` · yarım eksik: beyaz zar ${white % 2 === 0 ? 'çift, geçti' : 'tek, olmadı'}` : ''}`;
     }
     else if (chk === 'E3') { const o = line(m, me, c.pos).find((p) => p !== c); pass = !!o && R(o) >= 6; chkTxt = `takım arkadaşı ${o ? R(o) + '★' : 'yok'}, gereken 6★`; }
     else if (chk[0] === 'K') { const k = gk(m, me), n = +chk[1]; pass = R(k) >= 2 * n; chkTxt = `kalecin ${R(k)}★, gereken ${2 * n}★`; }
     else if (chk === 'F0') { const f = best(line(m, me, 'FWD')), d = best(line(m, op, 'DEF')); pass = R(f) >= R(d); chkTxt = `forvetin ${R(f)}★, rakip defans ${R(d)}★`; }
     const out = rel(parse(pass ? okc : failc), z), note = '', uses = [];
-    return { dice: [red, white], title, cat: TB.cats[red - 1], chk, pass, chkTxt, out, note, uses, adj, g, corner: kor, tb: TB, sp: TB === FK_BACK || TB === FK_FWD || TB === FRIKIK ? TB.name : null };
+    return { dice: [red, white], title, cat, spc, chk, pass, chkTxt, out, note, uses, adj, g, corner: kor, tb: TB, sp: TB === FK_BACK || TB === FK_FWD || TB === FRIKIK ? TB.name : null };
   }
 
   // ---- Taktik: iki kırmızı zar atılır, saldıran birini seçer (penaltı ve korner hariç; çift gelirse seçim yok)
@@ -708,5 +730,5 @@
 
   root.ZF = { setRng: (seed) => { RNG = seed == null ? Math.random : seedRng(seed); DRAWS = 0; }, draws: () => DRAWS, d6, ZONES, OUT_TR, SKILLS, LIMIT, fixSkills, POS, POS_TR, NEED, BUDGET, TICKS, STRATS, setPrice: (p) => (PRICE = p), setCap: (c, sc) => { STAR_CAP = c; if (sc) SHOT_CAP = sc; },
     makePlayer, makePool, aiDraft, setTaken, makeList, stratByName, R, judge, REF, newMatch, carriers, markers, roll, attOptions, defOptions, applyOption, aiChoose, commit, commitShot: commit,
-    kediAvailable, useKedi, preview, grid, minute, CORNER, FK_BACK, FK_FWD, FRIKIK, tableOf, PEN_DIRS, PEN_CATS, aiPenDir, penText, penGoal, autoPlay, PRICE: () => PRICE, aiCarrier, aiMarker, PAIR, left, has, gk, outText, value, TAC, tacOk, offer, rowEV, aiRed };
+    kediAvailable, useKedi, preview, grid, minute, CORNER, FK_BACK, FK_FWD, FRIKIK, tableOf, SPECS, specOn, specVal, PEN_DIRS, PEN_CATS, aiPenDir, penText, penGoal, autoPlay, PRICE: () => PRICE, aiCarrier, aiMarker, PAIR, left, has, gk, outText, value, TAC, tacOk, offer, rowEV, aiRed };
 })(typeof window !== 'undefined' ? window : globalThis);
