@@ -292,7 +292,9 @@
   // ---- Taktik: iki kırmızı zar atılır, saldıran birini seçer (penaltı ve korner hariç; çift gelirse seçim yok)
   const TAC = { on: true, shot: true };
   const tacOk = (m) => TAC.on && !m.over && !(m.z === 4 && (m.pen || !TAC.shot)) && !(m.z === 3 && m.corner);
-  function offer(m) { const a = d6(), b = d6(); return a === b ? [a] : [a, b]; }
+  function offer(m, allow) { // allow: yalnızca bu satırlar (serbest vuruşta açık oyun satırları gelmez)
+    const one = () => { let v = d6(); if (allow && allow.length) while (!allow.includes(v)) v = d6(); return v; };
+    const a = one(), b = one(); return a === b ? [a] : [a, b]; }
   function rowEV(m, c, mk, red) { let s = 0; for (let w = 1; w <= 6; w++) s += value(evaluate(m, c, mk, red, w, 0).out, m.z); return s / 6; }
   function aiRed(m, c, mk, reds) { let b = reds[0], bv = rowEV(m, c, mk, b); for (const r of reds.slice(1)) { const v = rowEV(m, c, mk, r); if (v > bv + 1e-9) { b = r; bv = v; } } return b; }
 
@@ -448,18 +450,18 @@
   // Sonucu uygular (saha ve şut aynı yoldan)
 
   // ---- Hakem: belli durumlarda sarı "hakem zarı" atılır
-  //  Ofsayt: pasla hücuma çıkarken ya da pasla şut pozisyonu bulunurken → 1 gelirse ofsayt (top rakip kalecide).
+  //  Ofsayt: ara pası ya da uzun topla hücuma çıkarken veya şut pozisyonu bulunurken → 1 gelirse ofsayt (top rakip kalecide).
   //  Faul: güçler denkse (en fazla 1 puan fark) ikili mücadelede → 1 savunma faulü, 6 hücum faulü.
   //  Kart: faulden sonra ikinci zar → 5 sarı, 6 sarı (ceza sahasında gol fırsatını önleyen faulde direkt kırmızı).
   //  Ceza sahasında savunma faulü ancak ikinci zar 4+ ise penaltı olur.
   //  Kırmızı kart: eksik kalan takım sahadaki her kontrolde −1 (rakip +1).
-  const PASS_CATS = new Set(['Uzun top', 'Ara pası', 'Kanat', 'Orta', 'Pas oyunu', 'Kısa pas']);
+  const OFF_CATS = new Set(['Uzun top', 'Ara pası']); // hakem ofsayta yalnızca ileri ara pasında ve uzun topta bakar
   const DUEL_CATS = new Set(['Faul ve ikili mücadele', 'İkili mücadele', 'Ceza sahası', 'Olay']);
   const REF = { offside: 1, foulDef: 1, foulAtt: 6, card: 5, var: 1 };
   const refDie = d6;
   // Hakem iki zarla karar verir ve ikinci zar birinciyle hiç çelişmez:
   //  1. Hakem zarı (yd) NE olduğuna karar verir.
-  //     Ofsayt şüphesi (pasla hücuma çıkış / pasla şut pozisyonu): 1 ofsayt, 2–6 devam.
+  //     Ofsayt şüphesi (ara pası / uzun topla hücuma çıkış ya da şut pozisyonu): 1 ofsayt, 2–6 devam.
   //     Faul şüphesi (güçler denk ikili mücadele): 1 savunma faulü, 6 hücum faulü, 2–5 temiz.
   //       Savunma faulü: ceza sahasında penaltı; atak zaten iyi gidiyorsa avantaj; değilse serbest vuruş.
   //  2. Kart zarı (kd) yalnızca faulden sonra atılır ve YALNIZCA kartı belirler:
@@ -476,7 +478,7 @@
     }
     if (z === 4 || m.corner || o.card || ['FK', 'PEN', 'GOL'].includes(o.k)) return null;
     if (/faul|ofsayt|avantaj|frikik|penaltı|kart|müdahale|temiz/i.test(r.title)) return null; // senaryoda hakem kararı zaten var
-    const fwdPass = PASS_CATS.has(r.cat) && ((o.k === 'A' && o.n === 3 && z < 3) || (o.k === 'SHOT' && z >= 2));
+    const fwdPass = OFF_CATS.has(r.cat) && ((o.k === 'A' && o.n === 3 && z < 3) || (o.k === 'SHOT' && z >= 2));
     if (fwdPass) {
       if (yd === undefined) return { need: 'yd', kind: 'ofsayt' };
       return yd === REF.offside ? { d: yd, call: 'ofsayt', out: 'L1' } : { d: yd, call: 'devam', kind: 'ofsayt' };
@@ -606,8 +608,8 @@
   function minute(tick) {
     const H = TICKS / 2;
     if (tick >= TICKS) return `90+${tick - TICKS + 1}'`;
-    const t = tick < H ? tick : tick - H; // her yarının ilk atışı 1' / 46', son atışı 45' / 90'
-    return `${(tick < H ? 1 : 46) + Math.round(t * 44 / (H - 1))}'`;
+    const t = tick < H ? tick : tick - H; // ilk yarı 1'den 45'e, ikinci yarı 45'ten 90'a
+    return tick < H ? `${1 + Math.round(t * 44 / (H - 1))}'` : `${45 + Math.round(t * 45 / (H - 1))}'`;
   }
   // Olasılık önizlemesi (yeteneksiz, 36 senaryo üzerinden)
   function preview(m, c, mk) {

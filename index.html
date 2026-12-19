@@ -313,7 +313,7 @@ const SKILL_KEY = [[/Uçan kaleci/, 'y_ucan'], [/Hızlı çıkış/, 'y_cikis'],
 function openKeys(m) { // zar atılmadan önce
   const k = [];
   if (m.tick >= Z.TICKS / 2 && !m.saidHalf) { m.saidHalf = true; k.push('ikinci_yari'); }
-  if (m.tick >= Z.TICKS - 6 && !m.saidLate) { m.saidLate = true; k.push('son_dakikalar'); }
+  if (m.tick >= Z.TICKS - 3 && !m.saidLate) { m.saidLate = true; k.push('son_dakikalar'); }
   if (m.tick >= Z.TICKS && !m.saidExtra) { m.saidExtra = true; k.push('uzatma'); }
   const here = m.pos + ':' + m.z + ':' + m.pen;
   if (m.z === 4) k.push(m.pen ? 'penalti_an' : 'sut_an');
@@ -329,7 +329,7 @@ function resultKeys(r, z, m, scorer, before, after) {
   if (!ref || ref === 'devam' || ref === 'avantaj' || ref === 'var_gol') k.push(main);
   if (o.k === 'GOL') {
     const me = m.g[scorer], op = m.g[1 - scorer];
-    if (me === op) k.push('gol_esitlik'); else if (me - op === 1 && before[scorer] === before[1 - scorer]) k.push('gol_one_gecti'); else if (m.tick >= Z.TICKS - 8) k.push('gol_gec');
+    if (me === op) k.push('gol_esitlik'); else if (me - op === 1 && before[scorer] === before[1 - scorer]) k.push('gol_one_gecti'); else if (m.tick >= Z.TICKS - 4) k.push('gol_gec');
   } else if (o.b > 0 && ['A', 'SHOT'].includes(o.k)) k.push('tehlikeli');
   const sk = SKILL_KEY.find(([re]) => re.test((r.note || '') + ' ' + after)); if (sk) k.push(sk[1]);
   if (!(r.ref && r.ref.card)) { if (/KIRMIZI/.test(after)) k.push('kirmizi'); else if (/sarı kart/.test(after)) k.push('sari'); } // hakem kartı zaten söylendi
@@ -362,7 +362,7 @@ function market() {
     Penaltıda atan ve kaleci birbirini görmeden köşe seçer (sol, orta, sağ). Farklı yer seçilirse kırmızı zar 1 gelmedikçe gol. Aynı yer seçilirse kaleci avantajlı: kırmızı zar + güç farkı 4'e ulaşırsa yine gol, yoksa kurtarış.
     Korner kendi zar tablosuyla oynanır: kırmızı zar topun nereye gittiğini (ön direk, arka direk, penaltı noktası, kısa korner, kaleci, kargaşa), beyaz zar ne olduğunu seçer. Topu forvet karşılar, karşısında rakip defans; Kafacı forvet varsa topu o karşılar, Hava hakimi defans varsa onu o karşılar.
     Yetenekler: 5–8★ oyuncunun bir, 9–10★ oyuncunun iki yeteneği var. Her yetenek maçta 2 kez kullanılır (Uçan kaleci 1 kez). Zarlar geldikten sonra yetenek sonucu değiştirecekse sana sorulur; önce saldıran, sonra savunan karar verir.
-    Hakem de var: pozisyon sahada oynanır, şüpheli bir an varsa hakem kendi sarı zarını atar (iki taraf için de). Pasla hücuma çıkarken 1 gelirse ofsayt. Güçler denkse ikili mücadelede 1 savunma faulü (ceza sahasında penaltı, atak iyi gidiyorsa avantaj), 6 hücum faulü. Faul olursa kart zarı yalnızca kartı belirler: savunma faulünde 5–6 sarı (penaltıda 6 kırmızı), hücum faulünde 6 sarı. Bazı goller VAR'a gider (kafa, arka direk, dönen top, kaleciyle temas): hakem zarı 1 gelirse gol iptal, 2–6 gol geçerli.
+    Hakem de var: pozisyon sahada oynanır, şüpheli bir an varsa hakem kendi sarı zarını atar (iki taraf için de). Ara pası ya da uzun topla hücuma çıkarken 1 gelirse ofsayt. Güçler denkse ikili mücadelede 1 savunma faulü (ceza sahasında penaltı, atak iyi gidiyorsa avantaj), 6 hücum faulü. Faul olursa kart zarı yalnızca kartı belirler: savunma faulünde 5–6 sarı (penaltıda 6 kırmızı), hücum faulünde 6 sarı. Bazı goller VAR'a gider (kafa, arka direk, dönen top, kaleciyle temas): hakem zarı 1 gelirse gol iptal, 2–6 gol geçerli.
     Kırmızı kart gören takım sahadaki her atışta −1 ile oynar. İkinci yarıdaki her 2 duraksama (faul, penaltı, kart) maç sonuna 1 dakika uzatma (1 atış) ekler (en fazla 5). Uzatma dolduğunda atak sürüyorsa hakem bekler: top rakibe geçince, gol, aut, taç ya da ofsayt olunca son düdük çalar (en fazla 4 dakika daha).</p></details>
     ${Z.POS.map((pos) => `<h2>${Z.POS_TR[pos]} <span class="muted" style="font:17px 'Patrick Hand'">· ${Z.NEED[pos]} alınacak</span></h2>` +
       S.pool.filter((p) => p.pos === pos).map((p) => {
@@ -402,7 +402,7 @@ function start(same) {
   else if (!same) { S.you = S.picks.map(own); S.ai = Z.aiDraft(Z.makeList()); }
   S.m = Z.newMatch(S.you.map((p) => ({ ...p })), S.ai.players.map((p) => ({ ...p })));
   if (duo()) { S.m.names = S.duoNames.slice(); S.m.log[0].t = `Yazı-tura: topla başlayan ${S.m.names[S.m.pos]}. Maç orta sahadan başlıyor.`; }
-  S.t0 = Date.now(); S.intro = !pref.intro ? 0 : -1; S.tip = null; S.offer = null; S.lastTac = null; S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.goalKick = null; S.kickoff = false; S.fkSpot = null; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
+  S.t0 = Date.now(); S.intro = !pref.intro ? 0 : -1; S.tip = null; S.offer = null; S.lastTac = null; S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.foulAt = null; S.goalKick = null; S.kickoff = false; S.fkSpot = null; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
 }
 
 // ---------- Maç ekranı
@@ -540,6 +540,14 @@ function layout(m) {
       const fy = S.cornerY === 99 ? 99 : 1, tk = m.teams[a].filter((p) => p.pos !== 'GK' && p.id !== c.id && !m.off[p.id]).sort((p, q) => (p.pos === 'MID' ? 0 : 1) - (q.pos === 'MID' ? 0 : 1))[0];
       if (tk) L[tk.id] = [toX(a, 100.5), Y(fy === 1 ? -1.5 : 101.5)];
       L.ball = [toX(a, 99.4), Y(fy === 1 ? 0.6 : 99.4)];
+      // korner beklenirken oyuncular ceza sahasında: hücumcular kale önünde, savunmacılar yanlarında; bir stoper geride kalır
+      const AS = [[89, 44], [88, 57], [85, 50], [92, 50], [83, 39], [83, 61]], DS = [[93, 42], [92, 59], [88, 48], [95, 53], [86, 40], [86, 60]];
+      const atk = m.teams[a].filter((p) => p.pos !== 'GK' && !m.off[p.id] && (!tk || p.id !== tk.id)).sort((p, q) => (p === c ? -1 : q === c ? 1 : 0) || (p.pos === 'DEF') - (q.pos === 'DEF'));
+      const back = atk.filter((p) => p.pos === 'DEF' && p !== c).slice(-1)[0];
+      atk.filter((p) => p !== back).forEach((p, i) => { const q = AS[i % AS.length]; L[p.id] = [toX(a, q[0]), Y(q[1])]; });
+      if (back) L[back.id] = [toX(a, 58), Y(50)];
+      m.teams[1 - a].filter((p) => p.pos !== 'GK' && !m.off[p.id]).forEach((p, i) => { const q = DS[i % DS.length]; L[p.id] = [toX(a, q[0]), Y(q[1])]; });
+      const dg = Z.gk(m, 1 - a); if (dg) L[dg.id] = [toX(a, 98), Y(50)];
     }
   } else L.ball = [50, 32];
   // Hakemler: orta hakem topu yakından izler, yan hakemler kendi yarılarında son savunmacının hizasında
@@ -650,13 +658,19 @@ async function playScene(m, r, c, mk, z, after) {
   else if (kind === 'gk') { await B(5, 50, 420); hx = 5; hy = 50; holder = ogk; }
   else if (kind === 'duel') { await tween({ [mk.id]: P(cx + 0.8, cy + 0.5) }, 260); if (/faul/i.test(r.title)) { whistle('kisa'); await flash('FAUL!', 'warn', 600); } }
   else if (kind === 'through') { const t = [Math.min(84, cx + 26), 50 + (Math.random() * 20 - 10)]; await tween({ [fwd.id]: P(...t) }, 300); await B(...t, 420); hx = t[0]; hy = t[1]; holder = fwd; }
-  else if (kind === 'wing') { const t = [Math.min(88, cx + 14), side > 0 ? 7 : 93]; await tween({ [c.id]: P(...t), ball: P(t[0] + 1.5, t[1]) }, 520); hx = t[0]; hy = t[1]; }
+  else if (kind === 'wing') { // kanat: top yan çizgiye yakın koşan takım arkadaşına atılır (yoksa oyuncu kendisi kanada sürer)
+    const ty = side > 0 ? 3.5 : 96.5, t = [z === 3 ? Math.min(92, cx + 16) : Math.min(86, cx + 18), ty];
+    const w = m.teams[a].filter((p) => p !== c && p.pos !== 'GK' && p.pos !== 'DEF' && !m.off[p.id] && S.pos[p.id]).sort((p, q) => Math.abs(fromY(S.pos[p.id][1]) - ty) - Math.abs(fromY(S.pos[q.id][1]) - ty))[0];
+    if (w) { await tween({ [w.id]: P(...t) }, 330); await B(t[0] + 0.8, t[1], 560); holder = w; }
+    else await tween({ [c.id]: P(...t), ball: P(t[0] + 1.5, t[1]) }, 560);
+    hx = t[0]; hy = t[1]; }
   else if (kind === 'box') { const t = [90, 50 + (Math.random() * 16 - 8)]; await tween({ [c.id]: P(...t), ball: P(t[0] + 1.2, t[1]), [mk.id]: P(t[0] + 1.6, t[1] + 1.8) }, 520); hx = t[0]; hy = t[1]; if (/faul|temas|düşür|çekildi/i.test(r.title)) await flash('TEMAS!', 'warn', 500); }
   else if (kind === 'header') { await tween({ [c.id]: P(cx + 2.5, cy), ball: P(cx + 4, cy) }, 300); hx = cx + 4; } // kafa: top gelmiş, oyuncu öne atılıp vurur (kanada gidip geri dönmez)
   else if (kind === 'oneone') { await tween({ [c.id]: P(90, cy), ball: P(92, cy), [gk.id]: P(94, 50) }, 450); }
   const py = (d) => 50 + (sd(a) === 0 ? 1 : -1) * ({ sol: -4, orta: 0, sag: 4 }[d] || 0); // atanın solu, hücum yönüne göre
   const gx = (x) => [toX(a, x)], gy = r.dirs ? py(r.dirs.a) : 50 + (Math.random() * 8 - 4), kd = r.dirs ? { [gk.id]: P(96, py(r.dirs.k)) } : null;
   if (/Ofsayt!?$/.test(r.title) || r.title === 'Ofsayt' || r.title === 'Ara pası ofsayta takıldı') { whistle('kisa'); await flash('OFSAYT', 'warn', 600); }
+  S.foulAt = S.pos.ball.slice(); // pozisyonun yaşandığı yer: faul olursa serbest vuruş buradan kullanılır
   switch (o.k) {
     case 'GOL': await B(101.5, gy, 320, kd); tick(1); whistle('gol'); await flash('GOOOL!', 'goal', 1100); break;
     case 'TUT': await B(96, r.dirs ? py(r.dirs.k) : 50, 330, kd || { [gk.id]: P(96, 50) }); await flash('KURTARIŞ', '', 500); break;
@@ -671,18 +685,22 @@ async function playScene(m, r, c, mk, z, after) {
       let ky = hy;
       if (z === 4 || (corner && r.cat === 'Kaleci')) { ky = z === 4 ? gy : fromY(S.pos[gk.id][1]); await B(96, ky, 320, { [gk.id]: P(96, ky) }); await flash('ÇELDİ!', '', 450); }
       else { const k = S.pos[mk.id]; await tween({ ball: [k[0] - dir * 1.2, k[1]] }, 300); ky = fromY(k[1]); }
-      S.cornerY = ky < 50 ? 1 : 99; await B(99.4, S.cornerY === 1 ? 0.6 : 99.4, 380); await flash('KORNER', '', 500); break;
+      S.cornerY = ky < 50 ? 1 : 99;
+      await B(102.5, ky + (S.cornerY === 1 ? -10 : 10), 330); await flash('KORNER', '', 500); // top önce kale çizgisinden auta çıkar
+      await B(99.4, S.cornerY === 1 ? 0.6 : 99.4, 450); break; // sonra köşe bayrağına konur
     }
     case 'PEN': await B(88, 50, 300); if (!(r.ref && r.ref.call === 'penalti')) whistle('uzun'); await flash('PENALTI!', 'warn', 800); break;
     case 'FK': if (!/faul/i.test(r.title)) whistle('kisa'); await flash('SERBEST VURUŞ', 'warn', 650); break;
     case 'SHOT': case 'USHOT': if (z < 4) { await B(Math.max(hx + 2, 78), Math.min(70, Math.max(30, hy)), 380); await flash('ŞUT POZİSYONU', '', 450); } break;
     case 'A': await B(o.n < z ? [0, 22, 46, 70][o.n] : Math.max(hx + 4, [0, 18, 44, 68][o.n]), o.n < z ? 50 + (hy - 50) * 0.6 : hy, 420); break; // geri pas geriye gider
-    case 'L': { const k = S.pos[mk.id]; await tween({ ball: [k[0] - dir * 1.5, k[1]] }, 300); if (corner && o.n >= 2) await B(o.n === 2 ? 56 : 38, 50 + (fromY(k[1]) - 50) * 0.5, 420); break; } // kornerde uzaklaştırma
+    case 'L': { // top kaptırıldı: markajcı topun olduğu yere koşup alır (kanatta kaptırılan top kanatta kalır)
+      if (!corner) await tween({ [mk.id]: P(hx + 2, hy + (hy < 50 ? 2 : -2)) }, 320);
+      const k = S.pos[mk.id]; await tween({ ball: [k[0] - dir * 1.5, k[1]] }, 300); if (corner && o.n >= 2) await B(o.n === 2 ? 56 : 38, 50 + (fromY(k[1]) - 50) * 0.5, 420); break; } // kornerde uzaklaştırma
     case 'KAL': if (mate && holder === c) { await B(fromXa(a, S.pos[mate.id][0]), fromY(S.pos[mate.id][1]), 350); } break;
   }
   if (/KIRMIZI/.test(after)) await flash('KIRMIZI KART!', 'red', 900);
   else if (/sarı kart/.test(after)) await flash('SARI KART', 'yel', 650);
-  S.fkSpot = o.k === 'FK' ? [fromXa(a, S.pos.ball[0]), fromY(S.pos.ball[1])] : null; // frikik buradan kullanılacak
+  S.fkSpot = o.k === 'FK' ? [fromXa(a, S.foulAt[0]), fromY(S.foulAt[1])] : null; // frikik buradan kullanılacak
   void gx;
 }
 const fromXa = (a, X) => (sd(a) === 0 ? X : 100 - X);
@@ -839,19 +857,25 @@ async function reveal(r, z, pen, quick, still, redFixed) {
   S.refNote = null; S.flag = null;
   match();
   if (still) return; // zarı değiştirmeyen yetenek: zarlar yeniden dönmez
-  const t1 = calm ? 0 : quick ? 500 : 900; // iki zar birlikte yuvarlanır, aynı anda durur
+  const t1 = calm ? 0 : quick ? 650 : 1300; // iki zar birlikte yuvarlanır, aynı anda durur
   if (!calm) rattle(t1);
-  const spin = setInterval(() => {
-    const dr = document.getElementById('dr'), dw = document.getElementById('dw');
-    if (S.view.stage === 'roll') { if (dr && !S.view.redFixed) dr.innerHTML = pips(rnd()); if (dw) dw.innerHTML = pips(rnd()); }
+  // Zar ve defterdeki imleç önce hızlı döner, sona doğru yavaşlar; son adımlarda imleç çıkacak kutuya yaklaşır
+  const steps = []; for (let d = 45, sum = 0; sum + d <= t1; sum += d, d *= 1.14) steps.push(d);
+  const goal = (r.dice[0] - 1) * 6 + r.dice[1] - 1, gc = r.dice[1] - 1;
+  const near = (k) => { const c = Math.max(0, Math.min(5, gc + (Math.random() < 0.5 ? -k : k))); return c === gc ? Math.max(0, Math.min(5, gc + (gc < 3 ? k : -k))) : c; };
+  for (let n = 0; n < steps.length; n++) {
+    const dr = document.getElementById('dr'), dw = document.getElementById('dw'), left = steps.length - 1 - n;
+    if (dr && !S.view.redFixed) dr.innerHTML = pips(left < 2 ? r.dice[0] : rnd());
+    if (dw) dw.innerHTML = pips(rnd());
     const dy = document.getElementById('dy'); if (S.yel.spin && dy) dy.innerHTML = pips(rnd());
-    if (S.view.stage === 'roll') { // zar dönerken defterde imleç kutular arasında gezer (taktikte seçilen satırın içinde)
-      const old = document.getElementById('c' + S.cursor); if (old) old.classList.remove('cur');
-      S.cursor = S.view.redFixed ? (r.dice[0] - 1) * 6 + Math.floor(Math.random() * 6) : Math.floor(Math.random() * 36);
-      const nw = document.getElementById('c' + S.cursor); if (nw) nw.classList.add('cur');
-    }
-  }, 70);
-  await wait(t1); clearInterval(spin); { const old = document.getElementById('c' + S.cursor); if (old) old.classList.remove('cur'); } S.view.stage = 'done'; S.view.shown = r.dice.slice(); S.cursor = (r.dice[0] - 1) * 6 + r.dice[1] - 1;
+    const old = document.getElementById('c' + S.cursor); if (old) old.classList.remove('cur');
+    const row = S.view.redFixed || left < 3 ? r.dice[0] - 1 : Math.floor(Math.random() * 6);
+    S.cursor = row * 6 + (left < 3 ? near(left + 1) : Math.floor(Math.random() * 6)); // son üç adım: 3, 2, 1 kutu uzaktan
+    const nw = document.getElementById('c' + S.cursor); if (nw) nw.classList.add('cur');
+    await wait(steps[n]);
+  }
+  { const old = document.getElementById('c' + S.cursor); if (old) old.classList.remove('cur'); }
+  S.view.stage = 'done'; S.view.shown = r.dice.slice(); S.cursor = goal;
   tick(0.9); tick(0.7, 0.06); match();
   if (!quick) sayKeys(['tur_' + CAT_KEY[r.cat]]);
 }
@@ -914,9 +938,11 @@ function tacCards(m, c, mk, reds) {
       html: `<span class="tc"><span class="mini red">${r}</span><b>${esc(actName(m.z, r))}</b><span class="tcs"><span class="g">${esc(st.a)}</span> · <span class="b">${esc(st.b)}</span> <span class="muted">· defterde ${r}. satır: ${esc(cats[r - 1])}</span></span></span>` }; });
 }
 const humanAtt = (m) => (online() ? m.pos === ME() : duo() || m.pos === 0);
+const FK_ROWS = { 1: [1, 4, 6], 2: [1, 4, 5], 3: [3, 5, 6] }; // serbest vuruşta: uzun top / kaleci / kısa pas · kısa pas / ara pası / kanat · orta / paslaş / uzaktan
 async function chooseRed(m, c, mk) { // dönüş: seçilen kırmızı zar (0 = taktik yok)
   if (!Z.tacOk(m)) return 0;
-  const reds = Z.offer(m).sort((x, y) => x - y); // online: iki telefonda aynı tohumdan aynı iki zar. Küçük zar solda ve üstte: defterdeki satır sırasıyla aynı
+  const fk = S.restart && m.z < 4 && !m.corner ? FK_ROWS[m.z] : null; // faulden sonra serbest vuruş: yalnızca duran topa uygun satırlar
+  const reds = Z.offer(m, fk).sort((x, y) => x - y); // online: iki telefonda aynı tohumdan aynı iki zar. Küçük zar solda ve üstte: defterdeki satır sırasıyla aynı
   S.offer = { reds, spin: !calm }; match();
   const mineNow = humanAtt(m), ts = mineNow ? 600 : 450;
   if (!calm) { rattle(ts); const iv = setInterval(() => document.querySelectorAll('.die.offer').forEach((e) => (e.innerHTML = pips(rnd()))), 70); await wait(ts); clearInterval(iv); }
@@ -926,7 +952,7 @@ async function chooseRed(m, c, mk) { // dönüş: seçilen kırmızı zar (0 = t
   let ch;
   if (online() && !mine) ch = await remoteOpt(opts, att, 'taktiğini seçiyor');
   else if (mine && pref.tac !== false) {
-    tip('taktik'); ch = await askUser(opts, null, `${duo() || online() ? m.names[att] + ', n' : 'N'}e yapacaksın?`, false, 'İki kırmızı zar geldi. Birini seç, sonra beyaz zar atılır.', true);
+    tip('taktik'); ch = await askUser(opts, null, `${fk ? 'Serbest vuruş: ' : ''}${duo() || online() ? m.names[att] + ', ' + (fk ? 'n' : 'n') : fk ? 'n' : 'N'}e yapacaksın?`, false, fk ? 'Duran top: zarlar yalnızca pas, uzun top, kanat ya da orta satırlarından gelir. Birini seç, sonra beyaz zar atılır.' : 'İki kırmızı zar geldi. Birini seç, sonra beyaz zar atılır.', true);
     if (online()) sendOpt(ch);
   } else { ch = 'r' + Z.aiRed(m, c, mk, reds); if (online()) sendOpt(ch); else if (!calm) { S.offer.pick = +ch.slice(1); match(); await wait(mine ? 300 : 650); } }
   const red = ch && +ch.slice(1) && reds.includes(+ch.slice(1)) ? +ch.slice(1) : reds[0];
@@ -999,12 +1025,12 @@ async function throwDice() {
   if (!pre) { S.fromCorner = cor0; await playScene(m, r, c, mk, z0, S.view.after); }
   else {
     const rf = r.ref || {};
-    if (r.out.k === 'FK') S.fkSpot = [fromXa(m.pos, S.pos.ball[0]), fromY(S.pos.ball[1])]; // hakemin verdiği frikik: faulün yeri
+    if (r.out.k === 'FK') { const fb = S.foulAt || S.pos.ball; S.fkSpot = [fromXa(m.pos, fb[0]), fromY(fb[1])]; } // hakemin verdiği frikik: faulün yeri
     if (rf.call && rf.call !== 'devam') await flash({ ofsayt: 'OFSAYT', faul: 'FAUL', avantaj: 'AVANTAJ', penalti: 'PENALTI!', hucum_faulu: 'HÜCUM FAULÜ', var_gol: 'GOL GEÇERLİ', var_iptal: 'GOL İPTAL' }[rf.call], rf.call === 'var_gol' ? 'goal' : 'warn', 700);
     if (/KIRMIZI/.test(S.view.after)) await flash('KIRMIZI KART!', 'red', 900); else if (/sarı kart/.test(S.view.after)) await flash('SARI KART', 'yel', 650);
   }
   { const rc = r.ref && r.ref.call, foul = rc === 'faul' || rc === 'hucum_faulu' || (!rc && /faul/i.test(r.title) && !['FK', 'PEN', 'GOL', 'SHOT', 'USHOT', 'KOR'].includes(r.out.k));
-    S.restart = foul && !/İlk yarı bitti|Maç bitti/.test(S.view.after) && S.pos && S.pos.ball ? S.pos.ball.slice() : null;
+    S.restart = foul && !/İlk yarı bitti|Maç bitti/.test(S.view.after) && S.pos && S.pos.ball ? (S.foulAt || S.pos.ball).slice() : null;
     S.kickoff = r.out.k === 'GOL' && !/İlk yarı bitti|Maç bitti/.test(S.view.after);
     S.goalKick = r.out.k === 'AUT' && !/İlk yarı bitti|Maç bitti/.test(S.view.after) && S.pos && S.pos.ball ? Math.max(40, Math.min(60, fromY(S.pos.ball[1]))) : null; } // auttan sonra kale vuruşu // faulden sonra oyun buradan başlar
   if (/Maç bitti/.test(S.view.after)) whistle('bitis'); else if (/İlk yarı bitti/.test(S.view.after)) whistle('devre');
@@ -1114,7 +1140,7 @@ function seasonMatch() {
   S.you = se.teams[0].players; S.ai = { name: se.teams[o].name, players: se.teams[o].players }; S.oppIdx = o;
   S.m = Z.newMatch(S.you.map((p) => ({ ...p })), S.ai.players.map((p) => ({ ...p })));
   S.m.names = [se.teams[0].name, se.teams[o].name];
-  S.t0 = Date.now(); S.intro = !pref.intro ? 0 : -1; S.tip = null; S.offer = null; S.lastTac = null; S.view = null; S.sel = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.goalKick = null; S.kickoff = false; S.fkSpot = null; S.recorded = false; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
+  S.t0 = Date.now(); S.intro = !pref.intro ? 0 : -1; S.tip = null; S.offer = null; S.lastTac = null; S.view = null; S.sel = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.foulAt = null; S.goalKick = null; S.kickoff = false; S.fkSpot = null; S.recorded = false; S.lastOpen = null; match(); scrollTo(0, 0); hush(); sayKeys(['baslama']); whistle('baslama'); autoNext();
 }
 // Maç bitince: sonucu kaydet, diğer maçları oyna, para dağıt, bilgisayar transferleri, yeni liste
 function finishWeek() {
@@ -1303,7 +1329,7 @@ function startOnline(d) {
   S.m = Z.newMatch(T[0].map((p) => ({ ...p })), T[1].map((p) => ({ ...p })));
   S.m.names = [String(d.names[0] || 'Mavi').slice(0, 12), String(d.names[1] || 'Kırmızı').slice(0, 12)];
   S.m.log[0].t = `Yazı-tura: topla başlayan ${S.m.names[S.m.pos]}. Maç orta sahadan başlıyor.`;
-  S.t0 = Date.now(); S.intro = !pref.intro ? 0 : -1; S.tip = null; S.offer = null; S.lastTac = null; S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.goalKick = null; S.kickoff = false; S.fkSpot = null; S.lastOpen = null; S.refNote = null; S.leaveAsk = false;
+  S.t0 = Date.now(); S.intro = !pref.intro ? 0 : -1; S.tip = null; S.offer = null; S.lastTac = null; S.view = null; S.sel = null; S.selMk = null; S.ask = null; S.busy = false; S.pos = null; S.restart = null; S.foulAt = null; S.goalKick = null; S.kickoff = false; S.fkSpot = null; S.lastOpen = null; S.refNote = null; S.leaveAsk = false;
   match(); scrollTo(0, 0); sayKeys(['baslama']); whistle('baslama'); barNow(); netPump();
 }
 function pressRoll() {
