@@ -107,6 +107,7 @@ summary{cursor:pointer;color:var(--ink);min-height:36px;font-size:19px}
 .die.red{background:var(--red);box-shadow:0 5px 0 #8f1d18,0 6px 14px rgba(0,0,0,.25);border-color:#a62520}
 .die i{width:12px;height:12px;border-radius:50%;background:#1a1a1a;place-self:center}
 .die.red i{background:#fff}
+.die .q{grid-area:1/1/4/4;place-self:center;font:800 30px/1 system-ui,sans-serif;color:#1a1a1a;opacity:.45}.die.red .q{color:#fff;opacity:.7}
 .die.spin{animation:shake .12s linear infinite}
 @keyframes shake{0%{transform:rotate(-14deg) translateY(-4px)}50%{transform:rotate(12deg) translateY(2px)}100%{transform:rotate(-14deg) translateY(-4px)}}
 .dl{text-align:center;font-size:15px;color:var(--pencil)}
@@ -406,7 +407,7 @@ function start(same) {
 // ---------- Maç ekranı
 const ZONE = { 1: 'savunma', 2: 'orta saha', 3: 'hücum', 4: 'şut' };
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
-const pips = (n) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => PIPS[n].includes(i) ? `<i style="grid-area:${Math.ceil(i / 3)}/${((i - 1) % 3) + 1}"></i>` : '<span></span>').join('');
+const pips = (n) => !n ? '<b class="q">?</b>' : [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => PIPS[n].includes(i) ? `<i style="grid-area:${Math.ceil(i / 3)}/${((i - 1) % 3) + 1}"></i>` : '<span></span>').join('');
 const rnd = () => 1 + Math.floor(Math.random() * 6);
 function parseOut(code) { const [main, card] = code.split('|'); const mm = main.match(/^([A-Z]+?)(\d?)([+-]\d)?$/); return { k: mm[1], n: mm[2] ? +mm[2] : 0, b: mm[3] ? +mm[3] : 0, card }; }
 const req = (c) => c === '' ? '' : typeof c === 'number' ? `fark ${c >= 0 ? '+' : ''}${c}` : c === 'E3' ? 'arkadaşı 3★' : c === 'F0' ? 'forvet ≥ defans' : `kaleci ${c[1]}★`;
@@ -758,7 +759,7 @@ function tip(k) { // her ipucu bu cihazda bir kez çıkar
 function match() {
   if (!S.m) return;
   const m = S.m, half = m.tick < Z.TICKS / 2 ? '1. yarı' : '2. yarı';
-  const V = S.view, d = V ? V.shown : [1, 6];
+  const V = S.view, d = !S.busy && !S.offer ? [0, 0] : V ? V.shown : [1, 6]; // sıra beklerken zarlar boş: önceki atış seçilmiş satır gibi görünmesin
   { const hum = online() ? m.pos === ME() : duo() || m.pos === 0; if (!m.over && hum && !S.busy) { if (m.z === 4 && m.pen) tip('penalti'); else if (m.z === 3 && m.corner) tip('korner'); else if (m.z === 4) tip('sut'); } }
   app.innerHTML = introBox() + `<div class="sb"><div class="mk you">${m.names ? esc(m.names[0].slice(0, 10)) : 'SEN'}</div><div class="sc"><span class="you">${m.g[0]}</span>–<span class="cpu">${m.g[1]}</span></div><div class="mk cpu">${m.names ? esc(m.names[1].slice(0, 10)) : 'BİLG.'}</div>
     <button class="homeb ${S.leaveAsk ? 'warn' : ''}" id="homeb" ${S.busy && !S.ask && !S.waitNote && !m.over ? 'disabled' : ''}>${S.leaveAsk ? 'Emin misin? Çık' : '⌂ Ana sayfa'}</button>
